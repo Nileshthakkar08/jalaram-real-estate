@@ -4,11 +4,13 @@ use App\Http\Controllers\Api\Admin\AdminController;
 use App\Http\Controllers\Api\Admin\AdminPropertyController;
 use App\Http\Controllers\Api\Admin\BrokerageRuleController;
 use App\Http\Controllers\Api\Admin\CatalogAdminController;
+use App\Http\Controllers\Api\Admin\PremiumServiceAdminController;
 use App\Http\Controllers\Api\Admin\UserController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\Owner\OwnerPropertyController;
 use App\Http\Controllers\Api\Owner\PropertyImageController;
 use App\Http\Controllers\Api\Owner\PropertyVideoController;
+use App\Http\Controllers\Api\PremiumServiceController;
 use App\Http\Controllers\Api\Public\CatalogController;
 use App\Http\Controllers\Api\Public\EnquiryController;
 use App\Http\Controllers\Api\Public\PropertySearchController;
@@ -19,6 +21,7 @@ use App\Http\Controllers\Api\Team\DealController;
 use App\Http\Controllers\Api\Team\DealDocumentController;
 use App\Http\Controllers\Api\Team\FollowUpController;
 use App\Http\Controllers\Api\Team\LeadController;
+use App\Http\Controllers\Api\Team\PremiumServiceWorkController;
 use App\Http\Controllers\Api\Team\SiteVisitController;
 use App\Http\Controllers\Api\Team\TeamDashboardController;
 use App\Http\Controllers\Api\Team\TeamPropertyController;
@@ -31,6 +34,7 @@ Route::prefix('v1')->group(function () {
     Route::get('localities/{slug}', [CatalogController::class, 'locality']);
     Route::get('amenities', [CatalogController::class, 'amenities']);
     Route::get('sitemap', [CatalogController::class, 'sitemap']);
+    Route::get('premium-services', [PremiumServiceController::class, 'publicCatalog']);
     Route::get('properties', [PropertySearchController::class, 'index']);
     Route::get('properties/{slug}', [PropertySearchController::class, 'show']);
 
@@ -67,6 +71,11 @@ Route::prefix('v1')->group(function () {
 
     // ---------- Owner portal ----------
     Route::prefix('owner')->middleware(['auth:sanctum', 'role:owner'])->group(function () {
+        Route::get('premium-services', [PremiumServiceController::class, 'catalog']);
+        Route::get('premium-service-orders', [PremiumServiceController::class, 'index']);
+        Route::post('premium-service-orders', [PremiumServiceController::class, 'store']);
+        Route::post('premium-service-orders/{order}/assets', [PremiumServiceController::class, 'upload'])->middleware('throttle:uploads');
+        Route::get('premium-service-assets/{asset}/download', [PremiumServiceController::class, 'downloadAsset']);
         Route::get('dashboard', [OwnerPropertyController::class, 'dashboard']);
         Route::get('properties', [OwnerPropertyController::class, 'index']);
         Route::post('properties', [OwnerPropertyController::class, 'store']);
@@ -85,6 +94,10 @@ Route::prefix('v1')->group(function () {
 
     // ---------- Team workspace (team members + admins) ----------
     Route::prefix('team')->middleware(['auth:sanctum', 'role:team_member,admin'])->group(function () {
+        Route::get('premium-service-orders', [PremiumServiceWorkController::class, 'index']);
+        Route::patch('premium-service-orders/{order}', [PremiumServiceWorkController::class, 'update']);
+        Route::post('premium-service-orders/{order}/assets', [PremiumServiceController::class, 'upload'])->middleware('throttle:uploads');
+        Route::get('premium-service-assets/{asset}/download', [PremiumServiceWorkController::class, 'downloadAsset']);
         Route::get('dashboard', [TeamDashboardController::class, 'dashboard']);
         Route::get('members', [TeamDashboardController::class, 'members']);
         Route::get('notifications', [TeamDashboardController::class, 'notifications']);
@@ -150,6 +163,14 @@ Route::prefix('v1')->group(function () {
 
     // ---------- Admin only ----------
     Route::prefix('admin')->middleware(['auth:sanctum', 'role:admin'])->group(function () {
+        Route::get('premium-services', [PremiumServiceAdminController::class, 'catalog']);
+        Route::post('premium-services', [PremiumServiceAdminController::class, 'storeService']);
+        Route::put('premium-services/{premiumService}', [PremiumServiceAdminController::class, 'updateService']);
+        Route::get('premium-service-orders', [PremiumServiceAdminController::class, 'orders']);
+        Route::patch('premium-service-orders/{order}', [PremiumServiceAdminController::class, 'updateOrder']);
+        Route::post('premium-service-orders/{order}/payments', [PremiumServiceAdminController::class, 'recordPayment']);
+        Route::patch('premium-service-assets/{asset}/review', [PremiumServiceAdminController::class, 'reviewAsset']);
+        Route::get('premium-service-assets/{asset}/download', [PremiumServiceAdminController::class, 'downloadAsset']);
         Route::get('dashboard', [AdminController::class, 'dashboard']);
         Route::get('settings', [AdminController::class, 'settings']);
         Route::put('settings', [AdminController::class, 'updateSettings']);

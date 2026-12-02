@@ -20,12 +20,12 @@ const tones = {
 
 export function StatCard({ label, value, icon: Icon, hint, href, tone = 'default' }: StatCardProps) {
   const body = (
-    <div className={cn('h-full rounded-xl border border-border bg-card p-4 transition-colors', href && 'hover:border-accent')}>
+    <div className={cn('workspace-stat-card h-full rounded-xl border border-border bg-card p-5 transition-all', href && 'hover:-translate-y-0.5 hover:border-accent hover:shadow-md')}>
       <div className="flex items-start justify-between gap-2">
         <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">{label}</p>
         {Icon && <Icon className="h-4 w-4 shrink-0 text-accent" aria-hidden="true" />}
       </div>
-      <p className={cn('mt-2 font-serif text-2xl font-bold tabular-nums', tones[tone])}>{value}</p>
+      <p className={cn('mt-3 font-serif text-[27px] font-semibold leading-none tabular-nums', tones[tone])}>{value}</p>
       {hint && <p className="mt-1 text-xs text-muted-foreground">{hint}</p>}
     </div>
   );

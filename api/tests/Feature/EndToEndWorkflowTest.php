@@ -8,6 +8,7 @@ use App\Models\User;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Tests\TestCase;
 
 /** The acceptance workflow from the project brief, driven entirely through the HTTP API. */
@@ -103,9 +104,9 @@ class EndToEndWorkflowTest extends TestCase
         // 12–13. Invoice references and partial + full payments.
         [$ownerAgreement, $tenantAgreement] = collect($deal['agreements'])->sortBy('party')->values()->all();
         $this->as($finance)->patchJson("/api/v1/team/agreements/{$tenantAgreement['id']}", ['invoice_number' => 'JRE/INV/001', 'invoice_date' => today()->toDateString(), 'invoiced_amount' => 5000])->assertOk();
-        $this->as($finance)->postJson("/api/v1/team/agreements/{$tenantAgreement['id']}/payments", ['type' => 'payment', 'amount' => 2000, 'method' => 'upi', 'payment_date' => today()->toDateString()])->assertCreated()
+        $this->as($finance)->postJson("/api/v1/team/agreements/{$tenantAgreement['id']}/payments", ['type' => 'payment', 'amount' => 2000, 'method' => 'upi', 'payment_date' => today()->toDateString(), 'idempotency_key' => (string) Str::uuid()])->assertCreated()
             ->assertJsonPath('agreement.status', 'partially_paid')->assertJsonPath('agreement.outstanding_amount', '3000.00');
-        $this->as($finance)->postJson("/api/v1/team/agreements/{$tenantAgreement['id']}/payments", ['type' => 'payment', 'amount' => 3000, 'method' => 'cash', 'payment_date' => today()->toDateString()])->assertCreated()
+        $this->as($finance)->postJson("/api/v1/team/agreements/{$tenantAgreement['id']}/payments", ['type' => 'payment', 'amount' => 3000, 'method' => 'cash', 'payment_date' => today()->toDateString(), 'idempotency_key' => (string) Str::uuid()])->assertCreated()
             ->assertJsonPath('agreement.status', 'paid')->assertJsonPath('agreement.outstanding_amount', '0.00');
 
         // 14. Finance shows collected separately from expected and outstanding.

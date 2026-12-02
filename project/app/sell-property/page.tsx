@@ -4,17 +4,18 @@ import { ArrowRight, Camera, ClipboardCheck, Handshake, PhoneCall, ShieldCheck, 
 import { PublicLayout } from '@/components/site/public-layout';
 import { ContentHero } from '@/components/site/content-page';
 import { EnquiryForm } from '@/components/site/enquiry-form';
+import { BUSINESS } from '@/lib/business';
 
 export const metadata: Metadata = {
   title: 'Sell or Rent Out Your Property in Ahmedabad',
-  description: 'List your Ahmedabad property with Jalaram Real Estate. Our team reviews your listing, handles every enquiry, arranges visits and supports negotiation.',
+  description: `List your Ahmedabad property with ${BUSINESS.name}. Our team reviews your listing, handles every enquiry, arranges visits and supports negotiation.`,
   alternates: { canonical: '/sell-property' },
 };
 
 const steps = [
   { icon: ClipboardCheck, title: 'Create your listing', desc: 'Register as an owner, add your property details and up to 10 photos. Save it as a draft until you are ready.' },
   { icon: ShieldCheck, title: 'We review it', desc: 'Our team checks the listing before publishing. If something needs fixing we tell you why, so you can update and resubmit.' },
-  { icon: Users, title: 'We handle enquiries', desc: 'Buyers and tenants contact Jalaram — not you directly. We screen them, understand their requirement and keep you informed.' },
+  { icon: Users, title: 'We handle enquiries', desc: `Buyers and tenants contact ${BUSINESS.name} — not you directly. We screen them, understand their requirement and keep you informed.` },
   { icon: PhoneCall, title: 'We coordinate visits', desc: 'We confirm a convenient time with you and accompany or arrange site visits.' },
   { icon: Handshake, title: 'Negotiation to agreement', desc: 'We support negotiation and paperwork until the deal is agreed.' },
 ];
@@ -25,7 +26,7 @@ export default function SellPropertyPage() {
       <ContentHero
         eyebrow="For Property Owners"
         title="Sell or rent out your property with a team that handles the calls"
-        intro="List your property with Jalaram Real Estate. We manage enquiries, site visits and negotiation, so you only deal with serious, screened buyers and tenants."
+        intro={`List your property with ${BUSINESS.name}. We manage enquiries, site visits and negotiation, so you only deal with serious, screened buyers and tenants.`}
       />
 
       <section className="py-16 lg:py-20">
@@ -48,7 +49,7 @@ export default function SellPropertyPage() {
             <div className="rounded-xl border border-border bg-card p-6">
               <h2 className="font-serif text-2xl font-bold">Brokerage</h2>
               <p className="mt-3 text-sm text-muted-foreground">
-                Jalaram earns brokerage only when a sale or rental is successfully completed. The brokerage amount, how it is calculated
+                {BUSINESS.name} earns brokerage only when a sale or rental is successfully completed. The brokerage amount, how it is calculated
                 and which party pays it are discussed and agreed with you in writing before the deal is closed. There is no charge for
                 creating or publishing a listing.
               </p>

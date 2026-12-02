@@ -1,7 +1,7 @@
 'use client';
 
 import {
-  BarChart3, Building2, CalendarCheck, Handshake, IndianRupee, Inbox, LayoutDashboard, ListTodo, UserCircle, Users,
+  BarChart3, Building2, CalendarCheck, Handshake, IndianRupee, Inbox, LayoutDashboard, ListTodo, UserCircle, Users, Sparkles,
 } from 'lucide-react';
 import { DashboardShell, type NavItem } from '@/components/shared/dashboard-shell';
 import { NotificationBell } from '@/components/team/notification-bell';
@@ -14,6 +14,7 @@ const nav: NavItem[] = [
   { href: '/team/properties', label: 'Properties', icon: Building2 },
   { href: '/team/deals', label: 'Deals', icon: Handshake },
   { href: '/team/brokerage', label: 'Brokerage', icon: IndianRupee },
+  { href: '/team/premium-services', label: 'Assigned Services', icon: Sparkles },
   { href: '/team/customers', label: 'Customers', icon: Users },
   { href: '/admin/properties', label: 'Listing Review', icon: BarChart3, permission: 'properties.moderate' },
   { href: '/team/profile', label: 'Profile', icon: UserCircle },

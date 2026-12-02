@@ -31,7 +31,8 @@ class VerifyEmailNotification extends Notification
         ]);
 
         return (new MailMessage)
-            ->subject('Verify your email — Jalaram Real Estate')
+            ->from(config('mail.from.address'), config('branding.name'))
+            ->subject('Verify your email — '.config('branding.name'))
             ->line('Please confirm your email address to finish setting up your account.')
             ->action('Verify email', $url)
             ->line('This link expires in 24 hours.');

@@ -219,6 +219,12 @@ class PropertyImageService
         }
     }
 
+    /** @return array{0:string,1:string,2:string,3:int,4:int} Sanitized bytes, MIME, extension and dimensions. */
+    public function sanitizeUpload(UploadedFile $file, string $field): array
+    {
+        return $this->withProcessingSlot(fn () => $this->sanitize($file, $field));
+    }
+
     private function downscale(GdImage $image): GdImage
     {
         $w = imagesx($image);

@@ -14,6 +14,7 @@ class DealResource extends JsonResource
             'id' => $this->id,
             'reference_code' => $this->reference_code,
             'status' => $this->status,
+            'workflow_stage' => $this->workflow_stage,
             'transaction_type' => $this->transaction_type,
             'customer_name' => $this->customer_name,
             'customer_phone' => $this->customer_phone,

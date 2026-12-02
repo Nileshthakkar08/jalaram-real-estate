@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { Phone, MessageCircle, X } from 'lucide-react';
 import { callLink, whatsappLink } from '@/lib/business';
 import { usePublicSettings } from '@/lib/settings-context';
+import { BUSINESS } from '@/lib/business';
 
 export function FloatingActions() {
   const [open, setOpen] = useState(false);
@@ -24,7 +25,7 @@ export function FloatingActions() {
               className="flex items-center gap-2 rounded-full bg-primary px-4 py-3 text-sm font-medium text-primary-foreground shadow-lg transition-transform hover:scale-105"
             >
               <Phone className="h-4 w-4 text-accent" />
-              Call Jalaram
+              Call {BUSINESS.name}
             </a>
           )}
           {whatsappHref && (

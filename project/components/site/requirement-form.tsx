@@ -9,7 +9,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { Checkbox } from '@/components/ui/checkbox';
 import { VoiceInputButton } from '@/components/shared/voice-input-button';
-import { whatsappLink } from '@/lib/business';
+import { BUSINESS, whatsappLink } from '@/lib/business';
 import { usePublicSettings } from '@/lib/settings-context';
 import { cn } from '@/lib/utils';
 import type { Locality } from '@/lib/types';
@@ -263,7 +263,7 @@ export function RequirementForm({ localities }: { localities: Locality[] }) {
         <div className="flex items-start gap-2">
           <Checkbox id={id('consent')} checked={consent} onCheckedChange={(v) => setConsent(v === true)} aria-invalid={!!fieldErrors.consent_contact} />
           <Label htmlFor={id('consent')} className="text-xs font-normal leading-relaxed text-muted-foreground">
-            I agree to be contacted by Jalaram Real Estate by call or WhatsApp about my requirement, as described in the{' '}
+            I agree to be contacted by {BUSINESS.name} by call or WhatsApp about my requirement, as described in the{' '}
             <a href="/privacy-policy" className="underline" target="_blank">privacy policy</a>. *
           </Label>
         </div>

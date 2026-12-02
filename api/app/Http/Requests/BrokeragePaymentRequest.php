@@ -16,6 +16,7 @@ class BrokeragePaymentRequest extends FormRequest
     public function rules(): array
     {
         return [
+            'idempotency_key' => ['required', 'uuid'],
             'type' => ['required', Rule::in(BrokeragePayment::TYPES)],
             'amount' => ['required', 'numeric', 'min:0.01', 'max:9999999999', 'decimal:0,2'],
             'payment_date' => ['required', 'date', 'before_or_equal:today'],

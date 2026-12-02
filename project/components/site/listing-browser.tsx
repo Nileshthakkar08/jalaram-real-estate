@@ -4,7 +4,8 @@ import { useState, useEffect, useMemo, useRef } from 'react';
 import { useSearchParams, useRouter, usePathname } from 'next/navigation';
 import { PropertyCard } from '@/components/site/property-card';
 import { Pager } from '@/components/shared/pager';
-import { Loader2, Search, SlidersHorizontal, X, AlertTriangle, RefreshCw } from 'lucide-react';
+import { Loader2, Search, SlidersHorizontal, X, AlertTriangle, RefreshCw, ChevronRight, ArrowRight, Sparkles } from 'lucide-react';
+import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -14,7 +15,9 @@ import { api, errorMessage } from '@/lib/api';
 import type { Locality, Paginated, PublicProperty } from '@/lib/types';
 import { PROPERTY_TYPES, FURNISHING_TYPES, formatPriceShort } from '@/lib/format';
 import { listingApiQuery, type ListingScope } from '@/lib/listing-query';
-import { listingPath, type PathFilters } from '@/lib/listing-path';
+import { listingHeading, listingPath, type PathFilters } from '@/lib/listing-path';
+import { Checkbox } from '@/components/ui/checkbox';
+import { BUSINESS } from '@/lib/business';
 
 interface ListingBrowserProps {
   /** `all` = sale and rent together (/properties); filters then stay ?query parameters. */
@@ -35,6 +38,10 @@ interface ListingBrowserProps {
 /** These filters live in the URL path; everything else stays a ?query parameter. */
 const PATH_KEYS = ['locality', 'bhk', 'type'];
 
+function isListingPurpose(value: string | undefined): value is 'sale' | 'rent' {
+  return value === 'sale' || value === 'rent';
+}
+
 export function ListingBrowser({ listingType, title, subtitle, fixedLocality, localities: initialLocalities, initial, titleAs = 'h1', pathFilters }: ListingBrowserProps) {
   const searchParams = useSearchParams();
   const router = useRouter();
@@ -51,8 +58,12 @@ export function ListingBrowser({ listingType, title, subtitle, fixedLocality, lo
   const minPrice = searchParams.get('min_price') ?? '';
   const maxPrice = searchParams.get('max_price') ?? '';
   const furnishing = searchParams.get('furnishing') ?? '';
+  const featuredOnly = searchParams.get('featured') === '1';
   const q = searchParams.get('q') ?? '';
-  const sort = searchParams.get('sort') ?? 'newest';
+  const requestedSort = searchParams.get('sort') ?? 'newest';
+  const sort = ['newest', 'price_asc', 'price_desc', 'area_desc'].includes(requestedSort) ? requestedSort : 'newest';
+  const sortSelection = searchParams.get('sort') ? sort : 'recommended';
+  const [filterSheetOpen, setFilterSheetOpen] = useState(false);
 
   // Local state for free-text inputs so typing doesn't navigate on every keystroke.
   const [draft, setDraft] = useState({ min_price: minPrice, max_price: maxPrice, q });
@@ -98,7 +109,10 @@ export function ListingBrowser({ listingType, title, subtitle, fixedLocality, lo
     // Area / BHK / type changes go to the matching clean search URL. On /properties, choosing
     // Buy or Rent moves to that purpose's URL with the same filters.
     let path = pathname;
-    const purpose = listingType === 'all' ? (changes.purpose as 'sale' | 'rent' | undefined) : listingType;
+    const changedPurpose = changes.purpose;
+    const purpose = listingType === 'all'
+      ? (isListingPurpose(changedPurpose) ? changedPurpose : undefined)
+      : listingType;
     if (purpose && (listingType === 'all' || PATH_KEYS.some((key) => key in changes))) {
       const pick = (key: string, current: string) => ((key in changes ? changes[key] : current) || undefined);
       path = listingPath(purpose, {
@@ -121,242 +135,248 @@ export function ListingBrowser({ listingType, title, subtitle, fixedLocality, lo
     router.push(fixedLocality ? pathname : listingType === 'all' ? '/properties' : listingPath(listingType, {}));
   };
 
-  const hasFilters = !!((!fixedLocality && locality) || propertyType || bhk || minPrice || maxPrice || furnishing || q);
+  const hasFilters = !!((!fixedLocality && locality) || propertyType || bhk || minPrice || maxPrice || furnishing || featuredOnly || q);
   const count = result?.meta.total ?? 0;
+  const activeFilters = [
+    !fixedLocality && locality ? {
+      label: `Locality: ${localities.find((item) => item.slug === locality)?.name ?? locality}`,
+      clear: () => updateFilter('locality', ''),
+    } : null,
+    propertyType ? {
+      label: `Type: ${PROPERTY_TYPES.find((item) => item.value === propertyType)?.label ?? propertyType}`,
+      clear: () => updateFilter('type', ''),
+    } : null,
+    bhk ? { label: `${Number(bhk) >= 5 ? '5+' : bhk} BHK`, clear: () => updateFilter('bhk', '') } : null,
+    minPrice || maxPrice ? {
+      label: `Budget: ${minPrice ? formatPriceShort(minPrice) : 'Any'} – ${maxPrice ? formatPriceShort(maxPrice) : 'Any'}`,
+      clear: () => updateFilters({ min_price: '', max_price: '' }),
+    } : null,
+    furnishing ? {
+      label: FURNISHING_TYPES.find((item) => item.value === furnishing)?.label ?? furnishing,
+      clear: () => updateFilter('furnishing', ''),
+    } : null,
+    featuredOnly ? { label: 'Featured only', clear: () => updateFilter('featured', '') } : null,
+    q ? { label: `Search: ${q}`, clear: () => updateFilter('q', '') } : null,
+  ].filter((filter): filter is { label: string; clear: () => void } => filter !== null);
 
-  const FilterContent = () => (
+  const localityName = localities.find((item) => item.slug === locality)?.name;
+  const pageTitle = titleAs === 'h2'
+    ? title
+    : listingType === 'all'
+      ? (locality ? `Properties in ${localityName ?? locality}, Ahmedabad` : title)
+      : (locality || bhk || propertyType
+        ? listingHeading(listingType, { locality, bhk, type: propertyType }, localityName)
+        : title);
+
+  const FilterContent = ({ prefix }: { prefix: string }) => (
     <form
-      className="space-y-5"
+      className="listing-filter-form"
       onSubmit={(e) => {
         e.preventDefault();
         applyDraft();
+        setFilterSheetOpen(false);
       }}
     >
-      <div className="space-y-1.5">
-        <Label htmlFor="filter-q">Keyword</Label>
-        <Input id="filter-q" placeholder="Area, landmark or reference" value={draft.q} onChange={(e) => setDraft({ ...draft, q: e.target.value })} />
-      </div>
-
-      {listingType === 'all' && (
-        <div className="space-y-1.5">
-          <Label>Buy or Rent</Label>
+      <div className="listing-filter-main">
+        {listingType === 'all' && <div className="listing-control listing-control-purpose">
+          <Label htmlFor={`${prefix}-purpose`}>Purpose</Label>
           <Select value="all" onValueChange={(v) => v !== 'all' && updateFilter('purpose', v)}>
-            <SelectTrigger aria-label="Buy or rent"><SelectValue /></SelectTrigger>
+            <SelectTrigger id={`${prefix}-purpose`} aria-label="Buy or rent"><SelectValue /></SelectTrigger>
             <SelectContent>
-              <SelectItem value="all">Buy or rent</SelectItem>
+              <SelectItem value="all">Buy or Rent</SelectItem>
               <SelectItem value="sale">Buy</SelectItem>
               <SelectItem value="rent">Rent</SelectItem>
             </SelectContent>
           </Select>
-        </div>
-      )}
+        </div>}
 
-      {!fixedLocality && (
-        <div className="space-y-1.5">
-          <Label>Locality</Label>
+        {!fixedLocality && <div className="listing-control listing-control-locality">
+          <Label htmlFor={`${prefix}-locality`}>Locality</Label>
           <Select value={locality || 'all'} onValueChange={(v) => updateFilter('locality', v === 'all' ? '' : v)}>
-            <SelectTrigger aria-label="Locality"><SelectValue placeholder="Any locality" /></SelectTrigger>
+            <SelectTrigger id={`${prefix}-locality`} aria-label="Locality"><SelectValue placeholder="Any locality" /></SelectTrigger>
             <SelectContent>
               <SelectItem value="all">Any locality</SelectItem>
-              {localities.map((l) => (
-                <SelectItem key={l.id} value={l.slug}>{l.name}</SelectItem>
-              ))}
+              {localities.map((item) => <SelectItem key={item.id} value={item.slug}>{item.name}</SelectItem>)}
+            </SelectContent>
+          </Select>
+        </div>}
+
+        <div className="listing-control listing-control-type">
+          <Label htmlFor={`${prefix}-type`}>Property Type</Label>
+          <Select value={propertyType || 'all'} onValueChange={(v) => updateFilter('type', v === 'all' ? '' : v)}>
+            <SelectTrigger id={`${prefix}-type`} aria-label="Property type"><SelectValue placeholder="Any type" /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">Any type</SelectItem>
+              {PROPERTY_TYPES.map((item) => <SelectItem key={item.value} value={item.value}>{item.label}</SelectItem>)}
             </SelectContent>
           </Select>
         </div>
-      )}
 
-      <div className="space-y-1.5">
-        <Label>Property Type</Label>
-        <Select value={propertyType || 'all'} onValueChange={(v) => updateFilter('type', v === 'all' ? '' : v)}>
-          <SelectTrigger aria-label="Property type"><SelectValue placeholder="Any type" /></SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">Any type</SelectItem>
-            {PROPERTY_TYPES.map((t) => (
-              <SelectItem key={t.value} value={t.value}>{t.label}</SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      </div>
-
-      <div className="space-y-1.5">
-        <Label>BHK</Label>
-        <Select value={bhk || 'all'} onValueChange={(v) => updateFilter('bhk', v === 'all' ? '' : v)}>
-          <SelectTrigger aria-label="Bedrooms"><SelectValue placeholder="Any BHK" /></SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">Any BHK</SelectItem>
-            {[1, 2, 3, 4].map((n) => (
-              <SelectItem key={n} value={n.toString()}>{n} BHK</SelectItem>
-            ))}
-            <SelectItem value="5">5+ BHK</SelectItem>
-          </SelectContent>
-        </Select>
-      </div>
-
-      <div className="grid grid-cols-2 gap-3">
-        <div className="space-y-1.5">
-          <Label htmlFor="filter-min">Min {listingType === 'rent' ? 'Rent' : 'Price'} (₹)</Label>
-          <Input
-            id="filter-min"
-            type="number"
-            min={0}
-            inputMode="numeric"
-            placeholder="0"
-            value={draft.min_price}
-            onChange={(e) => setDraft({ ...draft, min_price: e.target.value })}
-            onBlur={applyDraft}
-          />
-          {draft.min_price && <p className="text-xs text-muted-foreground">{formatPriceShort(draft.min_price)}</p>}
+        <div className="listing-control listing-control-bhk">
+          <Label htmlFor={`${prefix}-bhk`}>BHK</Label>
+          <Select value={bhk || 'all'} onValueChange={(v) => updateFilter('bhk', v === 'all' ? '' : v)}>
+            <SelectTrigger id={`${prefix}-bhk`} aria-label="Bedrooms"><SelectValue placeholder="Any BHK" /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">Any BHK</SelectItem>
+              {[1, 2, 3, 4].map((n) => <SelectItem key={n} value={String(n)}>{n} BHK</SelectItem>)}
+              <SelectItem value="5">5+ BHK</SelectItem>
+            </SelectContent>
+          </Select>
         </div>
-        <div className="space-y-1.5">
-          <Label htmlFor="filter-max">Max {listingType === 'rent' ? 'Rent' : 'Price'} (₹)</Label>
-          <Input
-            id="filter-max"
-            type="number"
-            min={0}
-            inputMode="numeric"
-            placeholder="No limit"
-            value={draft.max_price}
-            onChange={(e) => setDraft({ ...draft, max_price: e.target.value })}
-            onBlur={applyDraft}
-          />
-          {draft.max_price && <p className="text-xs text-muted-foreground">{formatPriceShort(draft.max_price)}</p>}
+
+        <div className="listing-control listing-control-min">
+          <Label htmlFor={`${prefix}-min`}>Min {listingType === 'rent' ? 'Rent' : 'Budget'} (₹)</Label>
+          <Input id={`${prefix}-min`} type="number" min={0} inputMode="numeric" placeholder="No minimum" value={draft.min_price}
+            onChange={(e) => setDraft({ ...draft, min_price: e.target.value })} />
         </div>
-      </div>
+        <div className="listing-control listing-control-max">
+          <Label htmlFor={`${prefix}-max`}>Max {listingType === 'rent' ? 'Rent' : 'Budget'} (₹)</Label>
+          <Input id={`${prefix}-max`} type="number" min={0} inputMode="numeric" placeholder="No maximum" value={draft.max_price}
+            onChange={(e) => setDraft({ ...draft, max_price: e.target.value })} />
+        </div>
 
-      <div className="space-y-1.5">
-        <Label>Furnishing</Label>
-        <Select value={furnishing || 'all'} onValueChange={(v) => updateFilter('furnishing', v === 'all' ? '' : v)}>
-          <SelectTrigger aria-label="Furnishing"><SelectValue placeholder="Any furnishing" /></SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">Any furnishing</SelectItem>
-            {FURNISHING_TYPES.map((f) => (
-              <SelectItem key={f.value} value={f.value}>{f.label}</SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      </div>
+        <details className="listing-more-filters">
+          <summary><SlidersHorizontal className="h-4 w-4" /> More Filters</summary>
+          <div className="listing-advanced-panel">
+            <div className="listing-control">
+              <Label htmlFor={`${prefix}-keyword`}>Keyword</Label>
+              <Input id={`${prefix}-keyword`} placeholder="Area, landmark or reference" value={draft.q}
+                onChange={(e) => setDraft({ ...draft, q: e.target.value })} />
+            </div>
+            <div className="listing-control">
+              <Label htmlFor={`${prefix}-furnishing`}>Furnishing</Label>
+              <Select value={furnishing || 'all'} onValueChange={(v) => updateFilter('furnishing', v === 'all' ? '' : v)}>
+                <SelectTrigger id={`${prefix}-furnishing`} aria-label="Furnishing"><SelectValue placeholder="Any furnishing" /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">Any furnishing</SelectItem>
+                  {FURNISHING_TYPES.map((item) => <SelectItem key={item.value} value={item.value}>{item.label}</SelectItem>)}
+                </SelectContent>
+              </Select>
+            </div>
+            <label className="listing-featured-toggle">
+              <Checkbox checked={featuredOnly} onCheckedChange={(checked) => updateFilter('featured', checked ? '1' : '')} />
+              <span>Featured properties only</span>
+            </label>
+            {(draft.min_price || draft.max_price) && <p className="listing-budget-hint">
+              {draft.min_price ? formatPriceShort(draft.min_price) : 'Any'} – {draft.max_price ? formatPriceShort(draft.max_price) : 'Any'}
+              {listingType === 'rent' ? ' per month' : ''}
+            </p>}
+          </div>
+        </details>
 
-      <div className="space-y-1.5">
-        <Label>Sort By</Label>
-        <Select value={sort} onValueChange={(v) => updateFilter('sort', v === 'newest' ? '' : v)}>
-          <SelectTrigger aria-label="Sort by"><SelectValue /></SelectTrigger>
-          <SelectContent>
-            <SelectItem value="newest">Newest First</SelectItem>
-            <SelectItem value="price_asc">Price: Low to High</SelectItem>
-            <SelectItem value="price_desc">Price: High to Low</SelectItem>
-            <SelectItem value="area_desc">Largest Area</SelectItem>
-          </SelectContent>
-        </Select>
+        <Button type="submit" className="listing-search-button"><Search aria-hidden="true" className="h-4 w-4" /> Search</Button>
       </div>
-
-      <Button type="submit" className="w-full gap-2">
-        <Search className="h-4 w-4" /> Apply
-      </Button>
-      {hasFilters && (
-        <Button type="button" variant="outline" onClick={clearFilters} className="w-full gap-2">
-          <X className="h-4 w-4" /> Clear Filters
-        </Button>
-      )}
+      {hasFilters && <Button type="button" variant="ghost" onClick={() => { clearFilters(); setFilterSheetOpen(false); }} className="listing-inline-clear">
+        <X className="h-4 w-4" /> Clear filters
+      </Button>}
     </form>
   );
 
   return (
-    <div className="container-mw container-px py-10 lg:py-14">
-      {/* Header */}
-      <div className="mb-8">
+    <div className="listing-experience container-mw container-px py-8 sm:py-10 lg:py-12">
+      {titleAs === 'h1' && <nav aria-label="Breadcrumb" className="listing-breadcrumbs">
+        <Link href="/">Home</Link>
+        <ChevronRight aria-hidden="true" className="h-3.5 w-3.5" />
+        <span aria-current="page">{listingType === 'all' ? 'All Properties' : listingType === 'sale' ? 'Buy Properties' : 'Rent Properties'}</span>
+      </nav>}
+      <div className="listing-page-heading">
         {titleAs === 'h1' ? (
-          <h1 className="font-serif text-3xl font-bold lg:text-4xl">{title}</h1>
+          <h1 className="listing-page-title">{pageTitle}</h1>
         ) : (
-          <h2 className="font-serif text-3xl font-bold lg:text-4xl">{title}</h2>
+          <h2 className="listing-page-title">{pageTitle}</h2>
         )}
         <p className="mt-2 text-muted-foreground">{subtitle}</p>
       </div>
 
-      <div className="grid gap-8 lg:grid-cols-[280px_1fr]">
-        {/* Desktop sidebar filters */}
-        <aside className="hidden lg:block" aria-label="Filters">
-          <div className="sticky top-24 rounded-xl border border-border bg-card p-5">
-            <div className="mb-4 flex items-center gap-2">
-              <SlidersHorizontal className="h-4 w-4 text-accent" />
-              <h2 className="font-serif text-lg font-semibold">Filters</h2>
-            </div>
-            <FilterContent />
-          </div>
-        </aside>
-
-        {/* Mobile filter button */}
-        <div className="flex items-center justify-between lg:hidden">
-          <Sheet>
+      <section className="listing-search-surface" aria-label="Search properties">
+        <div className="listing-desktop-filters">
+          <FilterContent prefix="desktop" />
+        </div>
+        <div className="listing-mobile-tools">
+          <Sheet open={filterSheetOpen} onOpenChange={setFilterSheetOpen}>
             <SheetTrigger asChild>
-              <Button variant="outline" className="gap-2">
+              <Button variant="outline" className="listing-mobile-filter-trigger gap-2">
                 <SlidersHorizontal className="h-4 w-4" /> Filters
                 {hasFilters && <span className="ml-1 h-2 w-2 rounded-full bg-accent" />}
               </Button>
             </SheetTrigger>
-            <SheetContent side="left" className="w-[300px] overflow-y-auto">
+            <SheetContent side="bottom" className="listing-filter-sheet max-h-[88dvh] overflow-y-auto">
               <SheetHeader>
-                <SheetTitle>Filters</SheetTitle>
+                <SheetTitle>Search and filter properties</SheetTitle>
               </SheetHeader>
-              <div className="mt-6">
-                <FilterContent />
+              <div className="mt-5">
+                <FilterContent prefix="mobile" />
               </div>
             </SheetContent>
           </Sheet>
-          <span className="text-sm text-muted-foreground" aria-live="polite">{loading ? 'Searching…' : `${count} results`}</span>
         </div>
+      </section>
 
-        {/* Results */}
-        <div>
-          <div className="mb-4 hidden items-center justify-between lg:flex">
-            <span className="text-sm text-muted-foreground" aria-live="polite">
-              {loading ? 'Searching…' : `${count} ${count === 1 ? 'property' : 'properties'} found`}
+      <section className="listing-results-section" aria-label="Property results">
+        <div className="listing-results-toolbar">
+          <div>
+            <span className="listing-results-label">Available properties</span>
+            <span className="listing-results-count" aria-live="polite">
+              {loading ? 'Searching…' : `${count.toLocaleString('en-IN')} ${count === 1 ? 'property' : 'properties'} found`}
             </span>
           </div>
-
-          {loading ? (
-            <div className="flex min-h-[400px] items-center justify-center" role="status" aria-label="Loading properties">
-              <Loader2 className="h-8 w-8 animate-spin text-accent" />
-            </div>
-          ) : error ? (
-            <div className="flex min-h-[300px] flex-col items-center justify-center rounded-xl border border-dashed border-destructive/40 bg-card p-6 text-center" role="alert">
-              <AlertTriangle className="h-10 w-10 text-destructive/70" />
-              <h3 className="mt-4 font-serif text-lg font-semibold">We couldn&apos;t load properties</h3>
-              <p className="mt-1 text-sm text-muted-foreground">{error}</p>
-              <Button variant="outline" onClick={() => setReloadKey((k) => k + 1)} className="mt-4 gap-2">
-                <RefreshCw className="h-4 w-4" /> Try again
-              </Button>
-            </div>
-          ) : !result || result.data.length === 0 ? (
-            <div className="flex min-h-[300px] flex-col items-center justify-center rounded-xl border border-dashed border-border bg-card p-6 text-center">
-              <Search className="h-12 w-12 text-muted-foreground/40" />
-              <h3 className="mt-4 font-serif text-lg font-semibold">No properties found</h3>
-              <p className="mt-1 text-sm text-muted-foreground">
-                {hasFilters ? 'Try adjusting your filters or search criteria.' : 'New listings are added after our team reviews them. Please check back soon or send us your requirement.'}
-              </p>
-              {hasFilters && (
-                <Button variant="outline" onClick={clearFilters} className="mt-4 gap-2">
-                  <X className="h-4 w-4" /> Clear Filters
-                </Button>
-              )}
-            </div>
-          ) : (
-            <>
-              <div className="grid gap-6 sm:grid-cols-2 xl:grid-cols-3">
-                {result.data.map((property) => (
-                  <PropertyCard key={property.id} property={property} />
-                ))}
-              </div>
-              <Pager
-                className="mt-8"
-                page={result.meta.current_page}
-                lastPage={result.meta.last_page}
-                onChange={(p) => updateFilter('page', p === 1 ? '' : String(p))}
-              />
-            </>
-          )}
+          <div className="listing-sort-control">
+            <span>Sort by</span>
+            <Select value={sortSelection} onValueChange={(value) => updateFilter('sort', value === 'recommended' ? '' : value)}>
+            <SelectTrigger className="listing-sort-select" aria-label="Sort properties"><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="recommended">Recommended</SelectItem>
+                <SelectItem value="newest">Newest First</SelectItem>
+                <SelectItem value="price_asc">Price: Low to High</SelectItem>
+                <SelectItem value="price_desc">Price: High to Low</SelectItem>
+                <SelectItem value="area_desc">Largest Area</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
         </div>
-      </div>
+
+        {activeFilters.length > 0 && <div className="listing-active-filters" aria-label="Active filters">
+          {activeFilters.map((filter) => <button key={filter.label} type="button" onClick={filter.clear} className="listing-filter-chip">
+            {filter.label}<X aria-hidden="true" className="h-3.5 w-3.5" />
+          </button>)}
+          <button type="button" onClick={clearFilters} className="listing-clear-link">Clear all</button>
+        </div>}
+
+        {loading ? (
+          <div className="flex min-h-[400px] items-center justify-center" role="status" aria-label="Loading properties">
+            <Loader2 className="h-8 w-8 animate-spin text-accent" />
+          </div>
+        ) : error ? (
+          <div className="flex min-h-[300px] flex-col items-center justify-center border border-dashed border-destructive/40 bg-card p-6 text-center" role="alert">
+            <AlertTriangle className="h-10 w-10 text-destructive/70" />
+            <h3 className="mt-4 font-serif text-lg font-semibold">We couldn&apos;t load properties</h3>
+            <p className="mt-1 text-sm text-muted-foreground">{error}</p>
+            <Button variant="outline" onClick={() => setReloadKey((k) => k + 1)} className="mt-4 gap-2">
+              <RefreshCw className="h-4 w-4" /> Try again
+            </Button>
+          </div>
+        ) : !result || result.data.length === 0 ? (
+          <div className="listing-empty-state">
+            <div className="listing-empty-icon"><Search aria-hidden="true" className="h-7 w-7" /></div>
+            <h3>No properties found</h3>
+            <p>Our team can help you find a suitable property. Share what you&apos;re looking for and {BUSINESS.name} will get in touch.</p>
+            <Button asChild className="listing-empty-cta"><Link href="/requirement">Share Your Requirement <ArrowRight className="h-4 w-4" /></Link></Button>
+            {hasFilters && <button type="button" onClick={clearFilters} className="listing-clear-link">Clear all filters</button>}
+          </div>
+        ) : (
+          <>
+            <div className="listing-results-grid grid gap-5 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
+              {result.data.map((property) => <PropertyCard key={property.id} property={property} className="listing-property-card" />)}
+            </div>
+            <Pager
+              className="mt-8"
+              page={result.meta.current_page}
+              lastPage={result.meta.last_page}
+              onChange={(page) => updateFilter('page', page === 1 ? '' : String(page))}
+            />
+          </>
+        )}
+      </section>
     </div>
   );
 }

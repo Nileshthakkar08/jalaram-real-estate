@@ -11,6 +11,7 @@ export type LeadSource = 'website' | 'phone' | 'whatsapp' | 'walk_in' | 'referra
 export type LeadStatus = 'new' | 'assigned' | 'contacted' | 'qualified' | 'site_visit' | 'negotiation' | 'won' | 'lost' | 'cancelled';
 export type SiteVisitStatus = 'requested' | 'scheduled' | 'completed' | 'cancelled' | 'no_show';
 export type DealStatus = 'negotiation' | 'agreement_pending' | 'closed_won' | 'closed_lost' | 'cancelled';
+export type DealWorkflowStage = 'negotiation_started' | 'deal_confirmed' | 'brokerage_agreed' | 'transaction_completed' | 'brokerage_payment_recorded' | 'deal_closed';
 export type BrokerageParty = 'owner' | 'tenant' | 'buyer' | 'seller';
 export type AgreementStatus = 'estimated' | 'agreed' | 'due' | 'partially_paid' | 'paid' | 'cancelled' | 'waived' | 'refunded';
 
@@ -329,6 +330,7 @@ export interface Deal {
   id: number;
   reference_code: string;
   status: DealStatus;
+  workflow_stage: DealWorkflowStage | null;
   transaction_type: ListingPurpose;
   customer_name: string;
   customer_phone: string | null;

@@ -13,35 +13,40 @@ export function PropertyGallery({ images, title }: { images: PropertyImage[]; ti
 
   if (images.length === 0) {
     return (
-      <div className="flex aspect-[16/7] items-center justify-center rounded-xl bg-muted">
-        <MapPin className="h-10 w-10 text-muted-foreground/40" />
+      <div className="property-gallery-empty flex aspect-[16/7] flex-col items-center justify-center rounded-2xl border border-border bg-muted text-center">
+        <MapPin className="h-10 w-10 text-accent/70" />
+        <p className="mt-3 text-sm font-medium text-muted-foreground">Photos are not available for this property</p>
       </div>
     );
   }
 
   return (
     <>
-      <div className="grid gap-3 lg:grid-cols-[2fr_1fr]">
-        <button type="button" onClick={() => open(0)} className="relative aspect-[16/10] overflow-hidden rounded-xl bg-muted lg:row-span-2" aria-label="Open photo 1">
+      <div className="property-gallery-grid grid gap-3 lg:grid-cols-[1.9fr_1fr]">
+        <button type="button" onClick={() => open(0)} className="property-gallery-main relative aspect-[16/10] overflow-hidden rounded-2xl bg-muted lg:row-span-2" aria-label="Open photo 1">
           <Image src={images[0].url} alt={images[0].alt || title} fill priority sizes="(max-width: 1024px) 100vw, 66vw" className="object-cover" />
+          <span className="absolute bottom-3 right-3 inline-flex items-center gap-1.5 rounded-full bg-[#17231f]/80 px-3 py-1.5 text-xs font-medium text-white"><Images className="h-3.5 w-3.5" /> 1 / {images.length}</span>
         </button>
         {images.slice(1, 3).map((img, i) => (
-          <button key={img.id} type="button" onClick={() => open(i + 1)} className="relative hidden aspect-[16/10] overflow-hidden rounded-xl bg-muted lg:block" aria-label={`Open photo ${i + 2}`}>
+          <button key={img.id} type="button" onClick={() => open(i + 1)} className="property-gallery-side relative hidden aspect-[16/10] overflow-hidden rounded-2xl bg-muted lg:block" aria-label={`Open photo ${i + 2}`}>
             <Image src={img.url} alt={`${title} — photo ${i + 2}`} fill sizes="33vw" className="object-cover" />
             {i === 1 && images.length > 3 && (
-              <span className="absolute inset-0 flex items-center justify-center bg-primary/60 text-lg font-semibold text-primary-foreground">
-                +{images.length - 3} more
+              <span className="absolute inset-0 flex items-center justify-center bg-[#17231f]/60 text-lg font-semibold text-white">
+                <span className="flex items-center gap-2"><Images className="h-5 w-5" /> +{images.length - 3} photos</span>
               </span>
             )}
           </button>
         ))}
       </div>
-      <button type="button" onClick={() => open(0)} className="mt-2 inline-flex items-center gap-1.5 text-sm font-medium text-primary hover:text-accent">
-        <Images className="h-4 w-4" /> View all {images.length} photo{images.length === 1 ? '' : 's'}
-      </button>
+      {images.length > 1 && <div className="property-gallery-thumbnails mt-3 flex gap-2 overflow-x-auto pb-1" aria-label="Property photo thumbnails">
+        {images.map((image, i) => <button key={image.id} type="button" onClick={() => open(i)} className="relative h-[68px] w-[92px] flex-none overflow-hidden rounded-lg border border-border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:h-[76px] sm:w-[108px]" aria-label={`View photo ${i + 1}`}>
+          <Image src={image.url} alt={image.alt || `${title} — photo ${i + 1}`} fill sizes="108px" className="object-cover" />
+          {i === 0 && <span className="absolute inset-0 border-2 border-accent" aria-hidden="true" />}
+        </button>)}
+      </div>}
 
       <Dialog open={index !== null} onOpenChange={(o) => !o && setIndex(null)}>
-        <DialogContent className="max-w-5xl border-0 bg-black p-0 sm:rounded-xl" onKeyDown={(e) => { if (e.key === 'ArrowRight') go(1); if (e.key === 'ArrowLeft') go(-1); }}>
+        <DialogContent className="property-gallery-dialog border-0 bg-black p-0 sm:rounded-xl" onKeyDown={(e) => { if (e.key === 'ArrowRight') go(1); if (e.key === 'ArrowLeft') go(-1); }}>
           <DialogTitle className="sr-only">{title} photos</DialogTitle>
           {index !== null && (
             <div className="relative aspect-[4/3] w-full sm:aspect-[16/10]">

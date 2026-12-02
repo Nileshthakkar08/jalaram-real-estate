@@ -43,6 +43,21 @@ export const serverApi = {
   localities: () => get<{ data: Locality[] }>('/localities', 300).then((r) => r.data),
   locality: (slug: string) => get<{ data: Locality }>(`/localities/${encodeURIComponent(slug)}`, 300).then((r) => r.data),
   properties: (query: string) => get<Paginated<PublicProperty>>(`/properties${query}`),
+  premiumServices: () => get<{
+    data: {
+      id: number;
+      key: string;
+      name: string;
+      service_type: 'featured' | 'media' | 'verification' | 'priority_marketing';
+      description: string | null;
+      inclusions: string[] | null;
+      price: string | null;
+      pricing_unit: string;
+      display_order: number;
+      cta_destination: string | null;
+    }[];
+    configured_types: string[];
+  }>('/premium-services', 60),
   property: (slug: string) =>
     get<{ data: PublicProperty; similar: PublicProperty[] }>(`/properties/${encodeURIComponent(slug)}`),
   sitemap: () =>

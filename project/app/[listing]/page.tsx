@@ -11,6 +11,7 @@ import { listingApiQuery, searchParamsSource } from '@/lib/listing-query';
 import { listingHeading, listingPath, parseListingSlug } from '@/lib/listing-path';
 import { listingSummary, summaryText } from '@/lib/listing-summary';
 import type { Locality } from '@/lib/types';
+import { BUSINESS } from '@/lib/business';
 
 /**
  * Clean search URLs, e.g. /3-bhk-flats-for-rent-in-shilaj-ahmedabad or /villas-for-sale-in-ahmedabad.
@@ -52,8 +53,8 @@ export async function generateMetadata({ params, searchParams }: PageProps): Pro
   return {
     title: summary ? `${heading} – ${summary}` : heading,
     description: summary
-      ? `${summary}: ${heading.charAt(0).toLowerCase()}${heading.slice(1)}, listed with Jalaram Real Estate. Listings reviewed by our team; enquiries and site visits handled centrally.`
-      : `${heading} — listed with Jalaram Real Estate.`,
+      ? `${summary}: ${heading.charAt(0).toLowerCase()}${heading.slice(1)}, listed with ${BUSINESS.name}. Listings reviewed by our team; enquiries and site visits handled centrally.`
+      : `${heading} — listed with ${BUSINESS.name}.`,
     // Pages showing the same listings as a more specific page point Google to that page.
     alternates: { canonical: pageNo > 1 ? `${canonicalPath}?page=${pageNo}` : canonicalPath },
     // A combination with no live listings has nothing to show: keep it out of the index.
@@ -102,7 +103,7 @@ export default async function ListingSearchPage({ params, searchParams }: PagePr
           subtitle={
             (page.localityDescription && !page.bhk && !page.type ? `${page.localityDescription} ` : '') +
             (result?.meta.total
-              ? `${result.meta.total} ${result.meta.total === 1 ? 'property' : 'properties'} found. Every enquiry is handled by the Jalaram team, who arrange visits with the owner.`
+              ? `${result.meta.total} ${result.meta.total === 1 ? 'property' : 'properties'} found. Every enquiry is handled by the ${BUSINESS.name} team, who arrange visits with the owner.`
               : 'No matching properties right now. Try other filters, or contact us with your requirement.')
           }
         />

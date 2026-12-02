@@ -10,6 +10,7 @@ import { callLink } from '@/lib/business';
 import { homeFor } from '@/lib/auth-context';
 import { usePublicSettings } from '@/lib/settings-context';
 import { Button } from '@/components/ui/button';
+import { BUSINESS } from '@/lib/business';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -49,22 +50,22 @@ export function Navbar() {
           </div>
           <div className="flex flex-col leading-none">
             <span className="font-serif text-lg font-bold text-primary lg:text-xl">
-              Jalaram
+              {BUSINESS.name.split(' ')[0]}
             </span>
             <span className="text-[10px] font-medium uppercase tracking-wider text-accent lg:text-xs">
-              Real Estate
+              {BUSINESS.name.split(' ').slice(1).join(' ')}
             </span>
           </div>
         </Link>
 
         {/* Desktop Nav */}
-        <nav className="hidden items-center gap-1 lg:flex">
+        <nav className="hidden items-center gap-0 lg:flex">
           {navLinks.map((link) => (
             <Link
               key={link.href}
               href={link.href}
               className={cn(
-                'relative px-4 py-2 text-sm font-medium transition-colors hover:text-primary',
+                'relative px-2.5 py-2 text-sm font-medium transition-colors hover:text-primary xl:px-3.5',
                 isActive(link.href) ? 'text-primary' : 'text-muted-foreground'
               )}
             >
@@ -77,7 +78,7 @@ export function Navbar() {
         </nav>
 
         {/* Desktop Actions */}
-        <div className="hidden items-center gap-3 lg:flex">
+        <div className="hidden items-center gap-2 xl:gap-3 lg:flex">
           {phoneHref && (
             <a
               href={phoneHref}
@@ -192,7 +193,7 @@ export function Navbar() {
                   <Link href="/login" onClick={() => setMobileOpen(false)}>Sign In</Link>
                 </Button>
                 <Button asChild className="flex-1 bg-primary">
-                  <Link href="/register" onClick={() => setMobileOpen(false)}>Register</Link>
+                  <Link href="/list-property" onClick={() => setMobileOpen(false)}>List Property</Link>
                 </Button>
               </div>
             )}

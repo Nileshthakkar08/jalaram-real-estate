@@ -25,6 +25,7 @@ class UserController extends Controller
             'role' => ['nullable', Rule::in(User::ROLES)],
             'q' => ['nullable', 'string', 'max:100'],
             'active' => ['nullable', 'boolean'],
+            'per_page' => ['nullable', 'integer', 'between:1,100'],
         ]);
 
         $users = User::query()->withCount(['properties', 'assignedLeads'])
@@ -35,7 +36,7 @@ class UserController extends Controller
                 $q->where(fn ($w) => $w->where('name', 'like', $like)->orWhere('email', 'like', $like)->orWhere('phone', 'like', $like));
             })
             ->orderByRaw("FIELD(role, 'admin', 'team_member', 'owner')")->orderBy('name')
-            ->paginate(25)->withQueryString();
+            ->paginate($f['per_page'] ?? 25)->withQueryString();
 
         return UserResource::collection($users)->additional(['meta' => ['permissions' => User::PERMISSIONS]]);
     }

@@ -2,22 +2,23 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { PublicLayout } from '@/components/site/public-layout';
 import { ContentHero, Prose } from '@/components/site/content-page';
+import { BUSINESS } from '@/lib/business';
 
 export const metadata: Metadata = {
   title: 'Privacy Policy',
-  description: 'How Jalaram Real Estate collects, uses and protects personal information.',
+  description: `How ${BUSINESS.name} collects, uses and protects personal information.`,
   alternates: { canonical: '/privacy-policy' },
 };
 
 export default function PrivacyPolicyPage() {
   return (
     <PublicLayout>
-      <ContentHero eyebrow="Legal" title="Privacy Policy" intro="Last updated: 27 October 2026" />
+      <ContentHero eyebrow="Legal" title="Privacy Policy" intro="Last updated: 2 December 2026" />
       <section className="py-12 lg:py-16">
         <div className="container-mw container-px max-w-3xl">
           <Prose>
             <p>
-              This policy explains how Jalaram Real Estate (&ldquo;we&rdquo;, &ldquo;us&rdquo;) collects and uses personal information when you use
+              This policy explains how {BUSINESS.name} (&ldquo;we&rdquo;, &ldquo;us&rdquo;) collects and uses personal information when you use
               this website, submit an enquiry or list a property. We process personal data in line with applicable Indian law, including the
               Digital Personal Data Protection Act, 2023.
             </p>
@@ -50,7 +51,7 @@ export default function PrivacyPolicyPage() {
 
             <h2>Who can see your information</h2>
             <p>
-              Your details are visible only to authorised Jalaram staff who need them to handle your enquiry or transaction. We do not sell
+              Your details are visible only to authorised {BUSINESS.name} staff who need them to handle your enquiry or transaction. We do not sell
               personal information. We may share information with service providers who host our systems, or when required by law.
             </p>
 

@@ -23,27 +23,28 @@ use Illuminate\Support\Facades\DB;
  */
 class ReportService
 {
-    public function finance(Carbon $from, Carbon $to, ?User $scopeTo = null): array
+    /** @param array{transaction_type?:string,locality_id?:int,assigned_to?:int,property?:string} $filters */
+    public function finance(Carbon $from, Carbon $to, ?User $scopeTo = null, array $filters = []): array
     {
         $from = $from->copy()->startOfDay();
         $to = $to->copy()->endOfDay();
 
-        $agreements = fn () => DB::table('brokerage_agreements as a')
+        $agreements = fn () => $this->applyDealFilters(DB::table('brokerage_agreements as a')
             ->join('deals as d', 'd.id', '=', 'a.deal_id')
             ->whereNull('a.deleted_at')->whereNull('d.deleted_at')
             ->where('a.status', '!=', 'cancelled')
-            ->when($scopeTo, fn (Builder $q) => $q->where('d.assigned_to', $scopeTo->id));
+            ->when($scopeTo, fn (Builder $q) => $q->where('d.assigned_to', $scopeTo->id)), $filters);
 
-        $ledger = fn (string $type) => DB::table('brokerage_payments as p')
+        $ledger = fn (string $type) => $this->applyDealFilters(DB::table('brokerage_payments as p')
             ->join('deals as d', 'd.id', '=', 'p.deal_id')
             ->whereNull('p.voided_at')->whereNull('d.deleted_at')
             ->where('p.type', $type)
             ->whereBetween('p.payment_date', [$from->toDateString(), $to->toDateString()])
-            ->when($scopeTo, fn (Builder $q) => $q->where('d.assigned_to', $scopeTo->id));
+            ->when($scopeTo, fn (Builder $q) => $q->where('d.assigned_to', $scopeTo->id)), $filters);
 
-        $potential = DB::table('deals as d')->whereNull('d.deleted_at')
+        $potential = $this->applyDealFilters(DB::table('deals as d')->whereNull('d.deleted_at')
             ->whereIn('d.status', Deal::OPEN_STATUSES)
-            ->when($scopeTo, fn (Builder $q) => $q->where('d.assigned_to', $scopeTo->id))
+            ->when($scopeTo, fn (Builder $q) => $q->where('d.assigned_to', $scopeTo->id)), $filters)
             ->sum('d.estimated_brokerage');
 
         $agreed = $agreements()->whereNotIn('d.status', ['closed_lost', 'cancelled'])
@@ -68,12 +69,12 @@ class ReportService
                 'outstanding' => $this->money($outstanding),
                 'agreed_pending_closure' => $this->money($pendingClosure),
             ],
-            'by_month' => $this->byMonth($from, $to, $scopeTo),
+            'by_month' => $this->byMonth($from, $to, $scopeTo, $filters),
             'by_team_member' => $this->grouped('d.assigned_to', $from, $to, $scopeTo,
-                fn (Builder $q) => $q->leftJoin('users as u', 'u.id', '=', 'd.assigned_to'), 'COALESCE(u.name, "Unassigned")'),
+                fn (Builder $q) => $q->leftJoin('users as u', 'u.id', '=', 'd.assigned_to'), 'COALESCE(u.name, "Unassigned")', $filters),
             'by_locality' => $this->grouped('pr.locality_id', $from, $to, $scopeTo,
-                fn (Builder $q) => $q->join('properties as pr', 'pr.id', '=', 'd.property_id')->leftJoin('localities as l', 'l.id', '=', 'pr.locality_id'), 'COALESCE(l.name, "—")'),
-            'by_transaction_type' => $this->grouped('d.transaction_type', $from, $to, $scopeTo, fn (Builder $q) => $q, 'd.transaction_type'),
+                fn (Builder $q) => $q->join('properties as pr', 'pr.id', '=', 'd.property_id')->leftJoin('localities as l', 'l.id', '=', 'pr.locality_id'), 'COALESCE(l.name, "—")', $filters),
+            'by_transaction_type' => $this->grouped('d.transaction_type', $from, $to, $scopeTo, fn (Builder $q) => $q, 'd.transaction_type', $filters),
         ];
     }
 
@@ -120,24 +121,26 @@ class ReportService
         ];
     }
 
-    private function byMonth(Carbon $from, Carbon $to, ?User $scopeTo): array
+    private function byMonth(Carbon $from, Carbon $to, ?User $scopeTo, array $filters): array
     {
-        $collected = DB::table('brokerage_payments as p')
+        $collectedQuery = DB::table('brokerage_payments as p')
             ->join('deals as d', 'd.id', '=', 'p.deal_id')
             ->whereNull('p.voided_at')->whereNull('d.deleted_at')
             ->whereIn('p.type', ['payment', 'refund'])
             ->whereBetween('p.payment_date', [$from->toDateString(), $to->toDateString()])
-            ->when($scopeTo, fn (Builder $q) => $q->where('d.assigned_to', $scopeTo->id))
-            ->selectRaw("DATE_FORMAT(p.payment_date, '%Y-%m') as month, SUM(CASE WHEN p.type = 'payment' THEN p.amount ELSE -p.amount END) as total")
+            ->when($scopeTo, fn (Builder $q) => $q->where('d.assigned_to', $scopeTo->id));
+        $collectedQuery = $this->applyDealFilters($collectedQuery, $filters);
+        $collected = $collectedQuery->selectRaw("DATE_FORMAT(p.payment_date, '%Y-%m') as month, SUM(CASE WHEN p.type = 'payment' THEN p.amount ELSE -p.amount END) as total")
             ->groupBy('month')->pluck('total', 'month');
 
-        $agreed = DB::table('brokerage_agreements as a')
+        $agreedQuery = DB::table('brokerage_agreements as a')
             ->join('deals as d', 'd.id', '=', 'a.deal_id')
             ->whereNull('a.deleted_at')->whereNull('d.deleted_at')
             ->where('a.status', '!=', 'cancelled')->whereNotIn('d.status', ['closed_lost', 'cancelled'])
             ->whereNotNull('a.agreed_amount')->whereBetween('a.agreed_at', [$from, $to])
-            ->when($scopeTo, fn (Builder $q) => $q->where('d.assigned_to', $scopeTo->id))
-            ->selectRaw("DATE_FORMAT(a.agreed_at, '%Y-%m') as month, SUM(a.agreed_amount) as total")
+            ->when($scopeTo, fn (Builder $q) => $q->where('d.assigned_to', $scopeTo->id));
+        $agreedQuery = $this->applyDealFilters($agreedQuery, $filters);
+        $agreed = $agreedQuery->selectRaw("DATE_FORMAT(a.agreed_at, '%Y-%m') as month, SUM(a.agreed_amount) as total")
             ->groupBy('month')->pluck('total', 'month');
 
         $rows = [];
@@ -149,28 +152,28 @@ class ReportService
         return $rows;
     }
 
-    private function grouped(string $groupColumn, Carbon $from, Carbon $to, ?User $scopeTo, callable $joins, string $labelSql): array
+    private function grouped(string $groupColumn, Carbon $from, Carbon $to, ?User $scopeTo, callable $joins, string $labelSql, array $filters): array
     {
-        $agreed = $joins(DB::table('brokerage_agreements as a')->join('deals as d', 'd.id', '=', 'a.deal_id'))
+        $agreedQuery = $joins(DB::table('brokerage_agreements as a')->join('deals as d', 'd.id', '=', 'a.deal_id'))
             ->whereNull('a.deleted_at')->whereNull('d.deleted_at')
             ->where('a.status', '!=', 'cancelled')->whereNotIn('d.status', ['closed_lost', 'cancelled'])
             ->whereNotNull('a.agreed_amount')->whereBetween('a.agreed_at', [$from, $to])
-            ->when($scopeTo, fn (Builder $q) => $q->where('d.assigned_to', $scopeTo->id))
-            ->selectRaw("{$groupColumn} as k, {$labelSql} as label, SUM(a.agreed_amount) as total")
+            ->when($scopeTo, fn (Builder $q) => $q->where('d.assigned_to', $scopeTo->id));
+        $agreed = $this->applyDealFilters($agreedQuery, $filters)->selectRaw("{$groupColumn} as k, {$labelSql} as label, SUM(a.agreed_amount) as total")
             ->groupByRaw("{$groupColumn}, label")->get()->keyBy('k');
 
-        $collected = $joins(DB::table('brokerage_payments as p')->join('deals as d', 'd.id', '=', 'p.deal_id'))
+        $collectedQuery = $joins(DB::table('brokerage_payments as p')->join('deals as d', 'd.id', '=', 'p.deal_id'))
             ->whereNull('p.voided_at')->whereNull('d.deleted_at')->whereIn('p.type', ['payment', 'refund'])
             ->whereBetween('p.payment_date', [$from->toDateString(), $to->toDateString()])
-            ->when($scopeTo, fn (Builder $q) => $q->where('d.assigned_to', $scopeTo->id))
-            ->selectRaw("{$groupColumn} as k, {$labelSql} as label, SUM(CASE WHEN p.type = 'payment' THEN p.amount ELSE -p.amount END) as total")
+            ->when($scopeTo, fn (Builder $q) => $q->where('d.assigned_to', $scopeTo->id));
+        $collected = $this->applyDealFilters($collectedQuery, $filters)->selectRaw("{$groupColumn} as k, {$labelSql} as label, SUM(CASE WHEN p.type = 'payment' THEN p.amount ELSE -p.amount END) as total")
             ->groupByRaw("{$groupColumn}, label")->get()->keyBy('k');
 
-        $outstanding = $joins(DB::table('brokerage_agreements as a')->join('deals as d', 'd.id', '=', 'a.deal_id'))
+        $outstandingQuery = $joins(DB::table('brokerage_agreements as a')->join('deals as d', 'd.id', '=', 'a.deal_id'))
             ->whereNull('a.deleted_at')->whereNull('d.deleted_at')
             ->where('a.status', '!=', 'cancelled')->where('d.status', 'closed_won')
-            ->when($scopeTo, fn (Builder $q) => $q->where('d.assigned_to', $scopeTo->id))
-            ->selectRaw("{$groupColumn} as k, {$labelSql} as label, SUM(a.outstanding_amount) as total")
+            ->when($scopeTo, fn (Builder $q) => $q->where('d.assigned_to', $scopeTo->id));
+        $outstanding = $this->applyDealFilters($outstandingQuery, $filters)->selectRaw("{$groupColumn} as k, {$labelSql} as label, SUM(a.outstanding_amount) as total")
             ->groupByRaw("{$groupColumn}, label")->get()->keyBy('k');
 
         $keys = collect([$agreed, $collected, $outstanding])->flatMap(fn ($c) => $c->keys())->unique();
@@ -191,5 +194,21 @@ class ReportService
     private function money(mixed $value): string
     {
         return Money::fromPaise(Money::toPaise((string) ($value ?? '0')));
+    }
+
+    /** Apply validated deal dimensions to report queries that already join deals as `d`. */
+    private function applyDealFilters(Builder $query, array $filters): Builder
+    {
+        return $query->when($filters['transaction_type'] ?? null, fn (Builder $q, string $v) => $q->where('d.transaction_type', $v))
+            ->when($filters['assigned_to'] ?? null, fn (Builder $q, int $v) => $q->where('d.assigned_to', $v))
+            ->when($filters['property_id'] ?? null, fn (Builder $q, int $v) => $q->where('d.property_id', $v))
+            ->when($filters['locality_id'] ?? null, fn (Builder $q, int $v) => $q->whereExists(fn ($sub) => $sub
+                ->selectRaw('1')->from('properties as filter_properties')
+                ->whereColumn('filter_properties.id', 'd.property_id')->where('filter_properties.locality_id', $v)))
+            ->when($filters['property'] ?? null, fn (Builder $q, string $v) => $q->whereExists(fn ($sub) => $sub
+                ->selectRaw('1')->from('properties as filter_properties')
+                ->whereColumn('filter_properties.id', 'd.property_id')
+                ->where(fn ($match) => $match->where('filter_properties.title', 'like', '%'.$v.'%')
+                    ->orWhere('filter_properties.reference_code', 'like', '%'.$v.'%'))));
     }
 }

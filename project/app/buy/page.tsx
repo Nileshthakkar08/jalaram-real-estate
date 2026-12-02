@@ -1,5 +1,6 @@
 import { Suspense } from 'react';
 import type { Metadata } from 'next';
+import { BUSINESS } from '@/lib/business';
 import { PublicLayout } from '@/components/site/public-layout';
 import { ListingBrowser } from '@/components/site/listing-browser';
 import { LoadingState } from '@/components/shared/states';
@@ -9,8 +10,8 @@ import { listingPath } from '@/lib/listing-path';
 import { permanentRedirect } from 'next/navigation';
 
 export const metadata: Metadata = {
-  title: 'Buy Property in Ahmedabad',
-  description: 'Browse reviewed residential properties for sale in Ahmedabad. Filter by locality, property type, budget, and BHK.',
+  title: 'Properties for Sale in Ahmedabad',
+  description: `Explore residential properties for sale across Ahmedabad with personal assistance from ${BUSINESS.name}.`,
   alternates: { canonical: '/buy' },
 };
 
@@ -50,7 +51,7 @@ export default async function BuyPage({ searchParams }: PageProps) {
           initial={{ query, result }}
           localities={localities ?? undefined}
           title="Properties for Sale in Ahmedabad"
-          subtitle="Browse residential properties for sale across Ahmedabad’s finest neighbourhoods, reviewed by our team before publishing."
+          subtitle={`Explore residential properties for sale across Ahmedabad with personal assistance from ${BUSINESS.name}.`}
         />
       </Suspense>
     </PublicLayout>

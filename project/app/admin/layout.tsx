@@ -3,10 +3,11 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import {
-  Building2, CalendarCheck, FileClock, Handshake, Inbox, LayoutDashboard, MapPin, Percent, PieChart, Settings, Sparkles, Users,
+  Building2, CalendarCheck, FileClock, Handshake, Inbox, LayoutDashboard, MapPin, Percent, PieChart, Settings, Sparkles, Users, Gem,
 } from 'lucide-react';
 import { DashboardShell, type NavItem } from '@/components/shared/dashboard-shell';
 import { useAuth } from '@/lib/auth-context';
+import { BUSINESS } from '@/lib/business';
 
 const nav: NavItem[] = [
   { href: '/admin', label: 'Overview', icon: LayoutDashboard, exact: true, roles: ['admin'] },
@@ -16,6 +17,7 @@ const nav: NavItem[] = [
   { href: '/admin/deals', label: 'Deals', icon: Handshake, roles: ['admin'] },
   { href: '/admin/reports', label: 'Finance Reports', icon: PieChart, roles: ['admin'] },
   { href: '/admin/brokerage-rules', label: 'Brokerage Rules', icon: Percent, roles: ['admin'] },
+  { href: '/admin/premium-services', label: 'Owner Services', icon: Gem, roles: ['admin'] },
   { href: '/admin/users', label: 'Users & Roles', icon: Users, roles: ['admin'] },
   { href: '/admin/localities', label: 'Localities', icon: MapPin, roles: ['admin'] },
   { href: '/admin/amenities', label: 'Amenities', icon: Sparkles, roles: ['admin'] },
@@ -33,7 +35,7 @@ function AdminGate({ children }: { children: React.ReactNode }) {
     return (
       <div className="rounded-xl border border-border bg-card p-8 text-center">
         <h1 className="font-serif text-xl font-bold">Administrator access required</h1>
-        <p className="mt-2 text-sm text-muted-foreground">This area is limited to Jalaram administrators.</p>
+        <p className="mt-2 text-sm text-muted-foreground">This area is limited to {BUSINESS.name} administrators.</p>
         <Link href="/team" className="mt-4 inline-block text-sm font-medium text-primary hover:underline">Back to the team workspace</Link>
       </div>
     );

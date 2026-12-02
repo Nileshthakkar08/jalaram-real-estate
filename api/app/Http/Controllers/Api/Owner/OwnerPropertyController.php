@@ -33,13 +33,16 @@ class OwnerPropertyController extends Controller
 
     public function index(Request $request): AnonymousResourceCollection
     {
-        $request->validate(['status' => ['nullable', Rule::in(Property::STATUSES)]]);
+        $filters = $request->validate([
+            'status' => ['nullable', Rule::in(Property::STATUSES)],
+            'per_page' => ['nullable', 'integer', 'between:1,50'],
+        ]);
 
         $properties = $request->user()->properties()
             ->with(['locality', 'images'])
-            ->when($request->input('status'), fn ($q, $s) => $q->where('status', $s))
+            ->when($filters['status'] ?? null, fn ($q, $s) => $q->where('status', $s))
             ->latest('updated_at')
-            ->paginate(12);
+            ->paginate($filters['per_page'] ?? 12);
 
         return OwnerPropertyResource::collection($properties);
     }
@@ -70,7 +73,7 @@ class OwnerPropertyController extends Controller
     public function update(OwnerPropertyRequest $request, Property $property): JsonResponse
     {
         $this->authorize('ownerUpdate', $property);
-        abort_unless($this->workflow->ownerCanEdit($property), 409, "A {$property->status} listing cannot be edited. Contact Jalaram Real Estate.");
+        abort_unless($this->workflow->ownerCanEdit($property), 409, "A {$property->status} listing cannot be edited. Contact ".config('branding.name').'.');
 
         $resubmitted = DB::transaction(function () use ($request, $property) {
             $original = $property->getAttributes();

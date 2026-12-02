@@ -3,6 +3,7 @@
 namespace App\Http\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class DealRequest extends FormRequest
 {
@@ -18,7 +19,8 @@ class DealRequest extends FormRequest
         return [
             'lead_id' => $creating ? ['required', 'integer', 'exists:leads,id'] : ['prohibited'],
             'property_id' => $creating ? ['required', 'integer', 'exists:properties,id'] : ['prohibited'],
-            'assigned_to' => ['nullable', 'integer', 'exists:users,id'],
+            'assigned_to' => ['nullable', 'integer', Rule::exists('users', 'id')->where(fn ($query) => $query
+                ->whereIn('role', ['team_member', 'admin'])->where('is_active', true))],
             'customer_name' => ['sometimes', 'string', 'max:120'],
             'customer_phone' => ['nullable', 'string', 'max:20'],
             'final_price' => ['nullable', 'numeric', 'min:1', 'max:9999999999'],

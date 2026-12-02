@@ -12,6 +12,7 @@ import { Section } from '@/components/shared/section';
 import { api, ApiError, errorMessage } from '@/lib/api';
 import { AREA_UNITS, FACING_OPTIONS, FURNISHING_TYPES, LAND_TYPES, PROPERTY_TYPES, areaInUnit, formatPrice, humanize } from '@/lib/format';
 import type { Amenity, Locality, ManagedProperty } from '@/lib/types';
+import { BUSINESS } from '@/lib/business';
 
 interface PropertyFormProps {
   initial?: ManagedProperty;
@@ -164,7 +165,7 @@ export function PropertyForm({ initial, submitLabel, onSubmit, staff }: Property
               label="Area name *"
               htmlFor="locality_name"
               error={errors.locality_name ?? errors.locality_id}
-              hint="e.g. Shilaj. Jalaram reviews new areas before they appear in search filters."
+              hint={`e.g. Shilaj. ${BUSINESS.name} reviews new areas before they appear in search filters.`}
             >
               <Input id="locality_name" value={localityName} onChange={(e) => setLocalityName(e.target.value)} maxLength={80} autoFocus={!initial} />
             </Field>
@@ -175,7 +176,7 @@ export function PropertyForm({ initial, submitLabel, onSubmit, staff }: Property
           <Field label="Public location *" htmlFor="public_address" error={errors.public_address} hint="Shown on the website. Use a landmark or road, not your flat number." className="sm:col-span-2">
             <Input id="public_address" name="public_address" defaultValue={initial?.public_address} maxLength={200} />
           </Field>
-          <Field label="Full address (private)" htmlFor="private_address" error={errors.private_address} hint="Only visible to the Jalaram team for arranging visits." className="sm:col-span-2">
+          <Field label="Full address (private)" htmlFor="private_address" error={errors.private_address} hint={`Only visible to the ${BUSINESS.name} team for arranging visits.`} className="sm:col-span-2">
             <Input id="private_address" name="private_address" defaultValue={initial?.private_address ?? ''} maxLength={300} />
           </Field>
         </div>
@@ -283,7 +284,7 @@ export function PropertyForm({ initial, submitLabel, onSubmit, staff }: Property
 
       <Section title="Contact for visits (private)">
         <p className="mb-4 text-sm text-muted-foreground">
-          Leave blank to use your account details. These are only visible to the Jalaram team — customers always contact Jalaram, never you directly.
+          Leave blank to use your account details. These are only visible to the {BUSINESS.name} team — customers contact our team, never you directly.
         </p>
         <div className="grid gap-4 sm:grid-cols-3">
           <Field label="Contact name" htmlFor="owner_contact_name" error={errors.owner_contact_name}>

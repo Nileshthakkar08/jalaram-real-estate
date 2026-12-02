@@ -69,7 +69,7 @@ class AuthController extends Controller
             throw ValidationException::withMessages(['email' => ['These credentials do not match our records.']]);
         }
         if (! $user->is_active) {
-            throw ValidationException::withMessages(['email' => ['This account has been deactivated. Contact Jalaram Real Estate for help.']]);
+            throw ValidationException::withMessages(['email' => ['This account has been deactivated. Contact '.config('branding.name').' for help.']]);
         }
 
         RateLimiter::clear($key);

@@ -94,6 +94,15 @@ class Property extends Model
             ->whereHas('owner', fn (Builder $q) => $q->where('is_active', true));
     }
 
+    public function scopeWithActiveFeaturedPromotion(Builder $query): Builder
+    {
+        return $query->withExists(['premiumServiceOrders as has_active_premium_feature' => fn (Builder $orders) => $orders
+            ->whereIn('service_type', ['featured', 'priority_marketing'])->where('payment_status', 'paid')
+            ->whereIn('status', ['approved', 'scheduled', 'in_progress', 'published', 'completed'])
+            ->whereNotNull('starts_at')->where('starts_at', '<=', now())
+            ->whereNotNull('ends_at')->where('ends_at', '>', now())]);
+    }
+
     public function isPubliclyVisible(): bool
     {
         return $this->status === 'published'
@@ -149,6 +158,11 @@ class Property extends Model
     public function deals(): HasMany
     {
         return $this->hasMany(Deal::class);
+    }
+
+    public function premiumServiceOrders(): HasMany
+    {
+        return $this->hasMany(PremiumServiceOrder::class);
     }
 
     public function ownerNotes(): HasMany

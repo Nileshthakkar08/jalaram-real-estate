@@ -11,6 +11,7 @@ import { listingApiQuery, searchParamsSource } from '@/lib/listing-query';
 import { listingPath } from '@/lib/listing-path';
 import { listingSummary } from '@/lib/listing-summary';
 import { cn } from '@/lib/utils';
+import { BUSINESS } from '@/lib/business';
 
 export const revalidate = 300;
 
@@ -68,8 +69,8 @@ export async function generateMetadata({ params, searchParams }: PageProps): Pro
   return {
     title: `Property in ${locality.name}, Ahmedabad`,
     description: available.length
-      ? `${available.join(' and ')} in ${locality.name}, Ahmedabad. Listings reviewed by Jalaram Real Estate before publishing.`
-      : `Homes in ${locality.name}, Ahmedabad listed with Jalaram Real Estate.`,
+      ? `${available.join(' and ')} in ${locality.name}, Ahmedabad. Listings reviewed by ${BUSINESS.name} before publishing.`
+      : `Homes in ${locality.name}, Ahmedabad listed with ${BUSINESS.name}.`,
     alternates: { canonical },
     // An area with no live listings has nothing unique to show yet: keep it out of the index
     // (links are still followed) until listings are published there.
@@ -125,7 +126,7 @@ export default async function AreaPage({ params, searchParams }: PageProps) {
           initial={{ query, result }}
           titleAs="h2"
           title={purpose === 'sale' ? `Properties for sale in ${locality.name}` : `Properties for rent in ${locality.name}`}
-          subtitle="Filter by type, budget and BHK. Every enquiry is handled by the Jalaram team."
+          subtitle={`Filter by type, budget and BHK. Every enquiry is handled by the ${BUSINESS.name} team.`}
         />
       </Suspense>
     </PublicLayout>

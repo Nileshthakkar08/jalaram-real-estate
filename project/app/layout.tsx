@@ -3,6 +3,7 @@ import type { Metadata } from 'next';
 import { Inter, Playfair_Display } from 'next/font/google';
 import { Toaster } from '@/components/ui/toaster';
 import { AuthProvider } from '@/lib/auth-context';
+import { BUSINESS, publicSiteUrl } from '@/lib/business';
 
 const inter = Inter({
   subsets: ['latin'],
@@ -16,37 +17,38 @@ const playfair = Playfair_Display({
   display: 'swap',
 });
 
-const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000';
+const siteUrl = publicSiteUrl();
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
   title: {
-    default: 'Jalaram Real Estate — Real Estate Agent in Ahmedabad | Buy, Rent & Sell Property',
-    template: '%s | Jalaram Real Estate',
+    default: `${BUSINESS.name} — Real Estate Services in Ahmedabad | Buy, Rent & Sell Property`,
+    template: `%s | ${BUSINESS.name}`,
   },
   description:
-    'Premium property brokerage in Ahmedabad, Gujarat. Buy, rent, and sell residential properties with confidence. Browse listings reviewed by our team across Ahmedabad’s finest neighbourhoods.',
+    `${BUSINESS.name} — ${BUSINESS.tagline} Managed real estate services in Ahmedabad, Gujarat. Buy, rent and sell residential property with our team coordinating enquiries, visits and negotiations.`,
   keywords: [
     'Ahmedabad real estate',
     'property in Ahmedabad',
     'buy property Ahmedabad',
     'rent property Ahmedabad',
-    'Jalaram Real Estate',
+    BUSINESS.name,
     'property broker Ahmedabad',
+    'managed real estate services Ahmedabad',
   ],
   openGraph: {
-    title: 'Jalaram Real Estate — Real Estate Agent in Ahmedabad',
+    title: `${BUSINESS.name} — Real Estate Services in Ahmedabad`,
     description:
-      'Premium property brokerage in Ahmedabad, Gujarat. Buy, rent, and sell residential properties with confidence.',
+      `${BUSINESS.tagline} Managed real estate services for buying, renting and selling residential properties in Ahmedabad.`,
     type: 'website',
     locale: 'en_IN',
-    siteName: 'Jalaram Real Estate',
+    siteName: BUSINESS.name,
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Jalaram Real Estate',
+    title: BUSINESS.name,
     description:
-      'Premium property brokerage in Ahmedabad, Gujarat.',
+      `${BUSINESS.tagline} Managed real estate services in Ahmedabad.`,
   },
 };
 

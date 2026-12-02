@@ -2,6 +2,7 @@ import type { MetadataRoute } from 'next';
 import { serverApi } from '@/lib/server-api';
 import { canonicalFilters, facetsOf, listingPath, matchesFilters, type PathFilters } from '@/lib/listing-path';
 import type { PublicProperty } from '@/lib/types';
+import { publicSiteUrl } from '@/lib/business';
 
 export const revalidate = 3600;
 
@@ -47,7 +48,7 @@ function canonicalSearchPaths(properties: PublicProperty[]): Set<string> {
 }
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const base = (process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000').replace(/\/$/, '');
+  const base = publicSiteUrl();
   // Only canonical, indexable pages. /list-property is a sign-in gateway (noindex), and the
   // homepage uses the trailing slash to match its canonical URL.
   const staticPages = ['/', '/properties', '/buy', '/rent', '/sell-property', '/about', '/contact', '/privacy-policy', '/terms'];

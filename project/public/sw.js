@@ -1,4 +1,4 @@
-/* Jalaram Real Estate — service worker for "new property" browser notifications. */
+/* AAPNU HOMES — service worker for new property browser notifications. */
 
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', (event) => event.waitUntil(self.clients.claim()));
@@ -12,7 +12,7 @@ self.addEventListener('push', (event) => {
   }
 
   event.waitUntil(
-    self.registration.showNotification(data.title || 'Jalaram Real Estate', {
+    self.registration.showNotification(data.title || 'AAPNU HOMES', {
       body: data.body || 'A new property has been listed.',
       icon: '/icon-192.png',
       badge: '/badge-96.png',

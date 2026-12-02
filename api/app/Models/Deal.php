@@ -17,8 +17,17 @@ class Deal extends Model
 
     public const OPEN_STATUSES = ['negotiation', 'agreement_pending'];
 
+    public const WORKFLOW_STAGES = [
+        'negotiation_started',
+        'deal_confirmed',
+        'brokerage_agreed',
+        'transaction_completed',
+        'brokerage_payment_recorded',
+        'deal_closed',
+    ];
+
     protected $fillable = [
-        'reference_code', 'property_id', 'lead_id', 'owner_id', 'assigned_to', 'created_by', 'transaction_type', 'status',
+        'reference_code', 'property_id', 'lead_id', 'owner_id', 'assigned_to', 'created_by', 'transaction_type', 'status', 'workflow_stage',
         'customer_name', 'customer_phone', 'asking_price', 'final_price', 'security_deposit', 'lease_start_date',
         'lease_term_months', 'brokerage_rule_id', 'brokerage_basis', 'estimated_brokerage', 'negotiation_notes',
         'closed_reason', 'agreement_date', 'closed_at',

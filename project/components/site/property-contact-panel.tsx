@@ -6,12 +6,13 @@ import { EnquiryForm } from '@/components/site/enquiry-form';
 import { callLink, whatsappLink } from '@/lib/business';
 import { usePublicSettings } from '@/lib/settings-context';
 import type { PublicProperty } from '@/lib/types';
+import { BUSINESS, publicSiteUrl } from '@/lib/business';
 
 export function PropertyContactPanel({ property }: { property: PublicProperty }) {
   const settings = usePublicSettings();
   const phoneHref = callLink(settings);
   // The link lets the team open the exact listing from the chat without asking which one.
-  const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || '').replace(/\/$/, '');
+  const siteUrl = publicSiteUrl();
   const whatsappHref = whatsappLink(
     settings,
     `Hi, please send me details of ${property.title} (Ref: ${property.reference_code}).${siteUrl ? `\n${siteUrl}/property/${property.slug}` : ''}`
@@ -19,7 +20,7 @@ export function PropertyContactPanel({ property }: { property: PublicProperty })
   const interest = property.listing_purpose === 'sale' ? 'buy' : 'rent';
 
   return (
-    <div className="rounded-xl border border-border bg-card p-6 shadow-sm">
+    <div className="property-enquiry-panel rounded-2xl border border-border bg-card p-5 shadow-[0_16px_48px_rgba(23,35,31,.08)] sm:p-6">
       <h2 className="font-serif text-lg font-semibold">Interested in this property?</h2>
       <p className="mt-1 text-sm text-muted-foreground">
         Our team handles all enquiries for this listing. We&apos;ll call you, coordinate with the owner and arrange a visit.
@@ -54,6 +55,7 @@ export function PropertyContactPanel({ property }: { property: PublicProperty })
           <EnquiryForm propertyId={property.id} propertyTitle={property.title} leadType={interest} mode="visit" compact />
         </TabsContent>
       </Tabs>
+      <p className="mt-4 text-xs leading-relaxed text-muted-foreground">Your enquiry is shared with the {BUSINESS.name} team, who will coordinate with the owner and arrange any visit.</p>
     </div>
   );
 }

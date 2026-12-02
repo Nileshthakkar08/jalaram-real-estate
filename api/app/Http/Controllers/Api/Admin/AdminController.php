@@ -124,10 +124,18 @@ class AdminController extends Controller
 
     public function financeReport(Request $request): JsonResponse
     {
-        $data = $request->validate(['from' => ['nullable', 'date'], 'to' => ['nullable', 'date', 'after_or_equal:from']]);
+        $data = $request->validate([
+            'from' => ['nullable', 'date'],
+            'to' => ['nullable', 'date', 'after_or_equal:from'],
+            'transaction_type' => ['nullable', Rule::in(['sale', 'rent'])],
+            'locality_id' => ['nullable', 'integer', 'exists:localities,id'],
+            'assigned_to' => ['nullable', 'integer', Rule::exists('users', 'id')->where(fn ($query) => $query->where('role', User::ROLE_TEAM))],
+            'property' => ['nullable', 'string', 'max:100'],
+        ]);
         $from = isset($data['from']) ? Carbon::parse($data['from']) : now()->subMonths(11)->startOfMonth();
         $to = isset($data['to']) ? Carbon::parse($data['to']) : now();
+        $filters = collect($data)->only(['transaction_type', 'locality_id', 'assigned_to', 'property'])->all();
 
-        return response()->json(['data' => $this->reports->finance($from, $to) + ['scope' => 'all']]);
+        return response()->json(['data' => $this->reports->finance($from, $to, null, $filters) + ['scope' => 'all']]);
     }
 }

@@ -16,6 +16,7 @@ import { useApi } from '@/hooks/use-api';
 import { api, errorMessage } from '@/lib/api';
 import { toast } from '@/hooks/use-toast';
 import type { ManagedProperty } from '@/lib/types';
+import { BUSINESS } from '@/lib/business';
 
 const LIVE = ['published', 'unavailable', 'expired'];
 
@@ -55,12 +56,12 @@ function EditProperty() {
               }
             />
             {locked && (
-              <p className="mb-4 rounded-lg bg-muted p-3 text-sm">This listing is {property.status} and can no longer be edited. Contact Jalaram if you need changes.</p>
+              <p className="mb-4 rounded-lg bg-muted p-3 text-sm">This listing is {property.status} and can no longer be edited. Contact {BUSINESS.name} if you need changes.</p>
             )}
             {LIVE.includes(property.status) && (
               <p className="mb-4 flex items-start gap-2 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
                 <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
-                This listing is live. Saving changes or changing photos sends it back to Jalaram for review, and it will be hidden from the website until approved.
+                This listing is live. Saving changes or changing photos sends it back to {BUSINESS.name} for review, and it will be hidden from the website until approved.
               </p>
             )}
             {property.status === 'rejected' && property.rejection_reason && (
@@ -83,7 +84,7 @@ function EditProperty() {
                       setData({ data: res.data });
                       toast({
                         title: 'Changes saved',
-                        description: res.meta?.resubmitted_for_review ? 'Your listing has been sent back to Jalaram for review.' : undefined,
+                        description: res.meta?.resubmitted_for_review ? `Your listing has been sent back to ${BUSINESS.name} for review.` : undefined,
                       });
                     }}
                   />

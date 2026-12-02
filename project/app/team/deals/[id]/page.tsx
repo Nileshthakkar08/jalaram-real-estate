@@ -20,16 +20,20 @@ import { toast } from '@/hooks/use-toast';
 import {
   agreementStatusBadge, dealStatusBadge, formatDate, formatDateTime, formatMoney, formatPrice, humanize, todayISO,
 } from '@/lib/format';
-import type { AuditLog, BrokerageAgreement, Deal } from '@/lib/types';
+import type { AuditLog, BrokerageAgreement, Deal, DealWorkflowStage } from '@/lib/types';
 
 interface DealDetail {
   data: Deal;
+  workflow_context: { lead_received: boolean; customer_contacted: boolean; property_shortlisted: boolean; site_visit_completed: boolean };
   audit: AuditLog[];
   can: { manage_finance: boolean; transitions: string[] };
   options: { parties: string[]; payment_methods: string[] };
 }
 
 const DOC_TYPES = ['agreement', 'token_receipt', 'invoice', 'receipt', 'id_proof', 'other'];
+const WORKFLOW_STAGES: DealWorkflowStage[] = [
+  'negotiation_started', 'deal_confirmed', 'brokerage_agreed', 'transaction_completed', 'brokerage_payment_recorded', 'deal_closed',
+];
 
 function moneyOrNull(v: FormDataEntryValue | null) {
   return v === null || v === '' ? null : String(v);
@@ -53,6 +57,16 @@ export default function DealDetailPage() {
         const lost = ['closed_lost', 'cancelled'].includes(deal.status);
         const rent = deal.transaction_type === 'rent';
         const agreements = deal.agreements ?? [];
+        const workflowStage = deal.workflow_stage ?? (deal.status === 'closed_won' ? 'transaction_completed' : deal.status === 'agreement_pending' ? 'deal_confirmed' : deal.status === 'negotiation' ? 'negotiation_started' : null);
+        const workflowStageIndex = workflowStage ? WORKFLOW_STAGES.indexOf(workflowStage) : -1;
+        const workflowIndex = workflowStageIndex < 0 ? -1 : workflowStageIndex + 4;
+        const workflowSteps = [
+          { label: 'Lead received', complete: d.workflow_context.lead_received },
+          { label: 'Customer contacted', complete: d.workflow_context.customer_contacted },
+          { label: 'Property shortlisted', complete: d.workflow_context.property_shortlisted },
+          { label: 'Site visit completed', complete: d.workflow_context.site_visit_completed },
+          ...WORKFLOW_STAGES.map((stage, index) => ({ label: humanize(stage), complete: index <= workflowStageIndex })),
+        ];
         const usedParties = agreements.filter((a) => a.status !== 'cancelled').map((a) => a.party);
         const freeParties = d.options.parties.filter((p) => !usedParties.includes(p as never));
 
@@ -90,6 +104,21 @@ export default function DealDetailPage() {
               <StatCard label="Collected (net)" value={formatMoney(Number(deal.totals?.received ?? 0) - Number(deal.totals?.refunded ?? 0))} tone="success" />
               <StatCard label="Outstanding" value={formatMoney(deal.totals?.outstanding)} tone="warning" />
             </div>
+
+            <Section title="Transaction workflow" className="mb-6">
+              <ol className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+                {workflowSteps.map((step, index) => (
+                  <li key={step.label} className={`rounded-lg border p-3 ${step.complete ? 'border-primary/30 bg-primary/5' : 'border-border bg-background'}`}>
+                    <p className="text-xs text-muted-foreground">Step {index + 1}</p>
+                    <p className={`mt-1 text-sm font-medium ${index === workflowIndex ? 'text-primary' : ''}`}>{step.label}</p>
+                  </li>
+                ))}
+              </ol>
+              {(deal.status === 'closed_lost' || deal.status === 'cancelled') && (
+                <p className="mt-3 text-sm text-muted-foreground">This deal is {humanize(deal.status)}.{workflowStage ? ' The current workflow stage is retained for its history.' : ' Stage tracking was added after this deal was closed.'}</p>
+              )}
+              <p className="mt-3 text-xs text-muted-foreground">Stage changes follow deal confirmation, agreed brokerage, transaction completion, and actual ledger activity. Each change is recorded in the audit trail.</p>
+            </Section>
 
             <div className="grid gap-6 xl:grid-cols-[1fr_360px]">
               <div className="space-y-6">
@@ -209,7 +238,7 @@ export default function DealDetailPage() {
                     <DetailRow label="Handled by">{deal.assignee?.name ?? '—'}</DetailRow>
                   </dl>
                   {deal.negotiation_notes && <p className="mt-3 whitespace-pre-line rounded-lg bg-muted p-3 text-sm">{deal.negotiation_notes}</p>}
-                  <p className="mt-3 text-xs text-muted-foreground">Rent, deposit and sale price are paid between the parties. They are recorded here for reference and are never counted as Jalaram revenue.</p>
+                  <p className="mt-3 text-xs text-muted-foreground">Rent, deposit and sale price are paid between the parties. They are recorded here for reference and are never counted as brokerage revenue.</p>
                 </Section>
 
                 <Section title="Parties">
@@ -309,6 +338,7 @@ function AgreementCard({ agreement: a, deal, canFinance, methods, onChanged }: {
               confirmLabel="Record"
               onConfirm={async (fd) => run(() => api.post(`/team/agreements/${a.id}/payments`, {
                 type: fd.get('type'), amount: String(fd.get('amount')), payment_date: fd.get('payment_date'),
+                idempotency_key: crypto.randomUUID(),
                 method: fd.get('method') || null, reference_number: fd.get('reference_number') || null,
                 receipt_number: fd.get('receipt_number') || null, notes: fd.get('notes') || null,
               }), 'Entry recorded')}

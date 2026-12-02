@@ -10,6 +10,7 @@ import { DataState } from '@/components/shared/states';
 import { useApi } from '@/hooks/use-api';
 import { qs } from '@/lib/api';
 import { formatMoney, formatPriceShort, todayISO } from '@/lib/format';
+import { selectClass } from '@/components/shared/form-field';
 import type { FinanceReport, FinanceRow } from '@/lib/types';
 
 function firstOfYear() {
@@ -44,12 +45,22 @@ function Breakdown({ title, rows }: { title: string; rows: FinanceRow[] }) {
 
 /**
  * Brokerage report. Each figure is a separate layer — estimate, agreement, invoice, cash —
- * and property prices are never counted as Jalaram revenue.
+ * and property prices are never counted as brokerage revenue.
  */
 export function FinanceReportView({ endpoint }: { endpoint: '/team/brokerage/summary' | '/admin/reports/finance' }) {
+  const isAdmin = endpoint === '/admin/reports/finance';
   const [from, setFrom] = useState(firstOfYear());
   const [to, setTo] = useState(todayISO());
-  const { data, loading, error, reload } = useApi<{ data: FinanceReport }>(`${endpoint}${qs({ from, to })}`);
+  const [transactionType, setTransactionType] = useState('');
+  const [localityId, setLocalityId] = useState('');
+  const [assignedTo, setAssignedTo] = useState('');
+  const [property, setProperty] = useState('');
+  const query = isAdmin
+    ? { from, to, transaction_type: transactionType, locality_id: localityId, assigned_to: assignedTo, property }
+    : { from, to };
+  const { data, loading, error, reload } = useApi<{ data: FinanceReport }>(`${endpoint}${qs(query)}`);
+  const { data: localities } = useApi<{ data: { id: number; name: string }[] }>(isAdmin ? '/admin/localities' : null);
+  const { data: staff } = useApi<{ data: { id: number; name: string }[] }>(isAdmin ? '/admin/users?role=team_member&active=1&per_page=100' : null);
 
   return (
     <div className="space-y-6">
@@ -62,6 +73,34 @@ export function FinanceReportView({ endpoint }: { endpoint: '/team/brokerage/sum
           <Label htmlFor="fr-to">To</Label>
           <Input id="fr-to" type="date" value={to} min={from} onChange={(e) => setTo(e.target.value)} />
         </div>
+        {isAdmin && (
+          <>
+            <div className="min-w-36 space-y-1">
+              <Label htmlFor="fr-type">Transaction</Label>
+              <select id="fr-type" className={selectClass} value={transactionType} onChange={(e) => setTransactionType(e.target.value)}>
+                <option value="">Sale and rent</option><option value="sale">Sale</option><option value="rent">Rent</option>
+              </select>
+            </div>
+            <div className="min-w-44 space-y-1">
+              <Label htmlFor="fr-locality">Locality</Label>
+              <select id="fr-locality" className={selectClass} value={localityId} onChange={(e) => setLocalityId(e.target.value)}>
+                <option value="">All localities</option>
+                {(localities?.data ?? []).map((locality) => <option key={locality.id} value={locality.id}>{locality.name}</option>)}
+              </select>
+            </div>
+            <div className="min-w-48 space-y-1">
+              <Label htmlFor="fr-staff">Team member</Label>
+              <select id="fr-staff" className={selectClass} value={assignedTo} onChange={(e) => setAssignedTo(e.target.value)}>
+                <option value="">All team members</option>
+                {(staff?.data ?? []).map((member) => <option key={member.id} value={member.id}>{member.name}</option>)}
+              </select>
+            </div>
+            <div className="min-w-56 flex-1 space-y-1">
+              <Label htmlFor="fr-property">Property</Label>
+              <Input id="fr-property" value={property} maxLength={100} onChange={(e) => setProperty(e.target.value)} placeholder="Title or property reference" />
+            </div>
+          </>
+        )}
         {data?.data.scope === 'own_deals' && <p className="pb-2 text-xs text-muted-foreground">Showing your deals only.</p>}
       </div>
 

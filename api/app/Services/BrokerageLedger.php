@@ -24,6 +24,26 @@ class BrokerageLedger
             /** @var BrokerageAgreement $agreement */
             $agreement = BrokerageAgreement::query()->lockForUpdate()->findOrFail($agreement->id);
 
+            if (filled($data['idempotency_key'] ?? null)) {
+                $existing = BrokeragePayment::query()->where('idempotency_key', $data['idempotency_key'])->first();
+                if ($existing) {
+                    $sameRequest = $existing->brokerage_agreement_id === $agreement->id
+                        && $existing->type === $data['type']
+                        && Money::toPaise($existing->amount) === Money::toPaise($data['amount'])
+                        && $existing->payment_date->toDateString() === $data['payment_date']
+                        && $existing->method === ($data['method'] ?? null)
+                        && $existing->reference_number === ($data['reference_number'] ?? null)
+                        && $existing->receipt_number === ($data['receipt_number'] ?? null)
+                        && $existing->notes === ($data['notes'] ?? null);
+
+                    if (! $sameRequest) {
+                        throw ValidationException::withMessages(['idempotency_key' => ['This payment request key was already used for a different ledger entry.']]);
+                    }
+
+                    return $existing;
+                }
+            }
+
             if ($agreement->status === 'cancelled') {
                 throw new InvalidTransitionException('This brokerage agreement is cancelled.');
             }
@@ -55,6 +75,7 @@ class BrokerageLedger
             }
 
             $payment = $agreement->payments()->create([
+                'idempotency_key' => $data['idempotency_key'] ?? null,
                 'deal_id' => $agreement->deal_id,
                 'type' => $type,
                 'amount' => Money::fromPaise($amount),

@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { Home, Phone, Mail, MapPin, Clock, Instagram, Facebook, MessageCircle, BadgeCheck } from 'lucide-react';
 import { BUSINESS, callLink, whatsappLink } from '@/lib/business';
 import type { PublicSettings } from '@/lib/types';
+import type { Locality } from '@/lib/types';
 
 const footerLinks = {
   'Browse Properties': [
@@ -19,7 +20,7 @@ const footerLinks = {
   ],
 };
 
-export function Footer({ settings }: { settings: PublicSettings }) {
+export function Footer({ settings, localities = [] }: { settings: PublicSettings; localities?: Locality[] }) {
   const phoneHref = callLink(settings);
   const whatsappHref = whatsappLink(settings, 'Hello, I would like to enquire about a property.');
   const socials = [
@@ -28,11 +29,12 @@ export function Footer({ settings }: { settings: PublicSettings }) {
     { href: whatsappHref ?? undefined, label: 'WhatsApp', Icon: MessageCircle },
   ].filter((s) => !!s.href);
   const hasContact = !!(settings.business_address || phoneHref || settings.business_email || settings.business_hours);
+  const popularLocalities = localities.filter((locality) => (locality.listing_count ?? 0) > 0).slice(0, 6);
 
   return (
     <footer className="border-t border-border bg-primary text-primary-foreground">
       <div className="container-mw container-px py-12 lg:py-16">
-        <div className="grid grid-cols-1 gap-10 md:grid-cols-2 lg:grid-cols-4">
+        <div className="grid grid-cols-1 gap-10 md:grid-cols-2 lg:grid-cols-4 xl:grid-cols-5">
           {/* Brand */}
           <div className="space-y-4">
             <Link href="/" className="flex items-center gap-2.5">
@@ -40,9 +42,9 @@ export function Footer({ settings }: { settings: PublicSettings }) {
                 <Home className="h-5 w-5 text-primary" strokeWidth={2.5} />
               </div>
               <div className="flex flex-col leading-none">
-                <span className="font-serif text-xl font-bold">Jalaram</span>
+                <span className="font-serif text-xl font-bold">{BUSINESS.name.split(' ')[0]}</span>
                 <span className="text-[10px] font-medium uppercase tracking-wider text-accent">
-                  Real Estate
+                  {BUSINESS.name.split(' ').slice(1).join(' ')}
                 </span>
               </div>
             </Link>
@@ -85,6 +87,15 @@ export function Footer({ settings }: { settings: PublicSettings }) {
               </ul>
             </div>
           ))}
+
+          {popularLocalities.length > 0 && <div className="space-y-4">
+            <h3 className="text-sm font-semibold uppercase tracking-wider text-accent">Explore Ahmedabad</h3>
+            <ul className="space-y-2.5">
+              {popularLocalities.map((locality) => <li key={locality.id}>
+                <Link href={`/areas/${locality.slug}`} className="text-sm text-primary-foreground/70 transition-colors hover:text-primary-foreground">{locality.name}</Link>
+              </li>)}
+            </ul>
+          </div>}
 
           {/* Contact */}
           <div className="space-y-4">

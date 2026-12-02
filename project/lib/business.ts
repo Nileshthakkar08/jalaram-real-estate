@@ -5,16 +5,25 @@ import type { PublicSettings } from '@/lib/types';
  * settings (`/admin/settings`) and every UI element hides itself when a value is empty.
  */
 export const BUSINESS = {
-  name: 'Jalaram Real Estate',
-  tagline: 'Find Your Property. Move with Confidence.',
+  name: 'AAPNU HOMES',
+  displayName: 'AAPNU HOMES',
+  tagline: 'Your Property. Your Place.',
+  category: 'Managed Real Estate Services',
   area: 'Ahmedabad, Gujarat, India',
   city: 'Ahmedabad',
+  websiteUrl: 'https://aapnuhomes.com',
+  apiUrl: 'https://api.aapnuhomes.com',
   founder: {
     name: 'Nilesh Thakkar',
     title: 'Founder',
     bio: 'A software engineer building a real estate business.',
   },
 };
+
+/** Canonical public origin. Runtime configuration can override the production default. */
+export function publicSiteUrl(): string {
+  return (process.env.NEXT_PUBLIC_SITE_URL || BUSINESS.websiteUrl).replace(/\/+$/, '');
+}
 
 /**
  * schema.org description of the business for search engines (homepage). Contact details are
@@ -27,11 +36,12 @@ export function businessJsonLd(settings: PublicSettings, siteUrl: string) {
     '@type': 'RealEstateAgent',
     '@id': `${url}#business`,
     name: BUSINESS.name,
+    description: `${BUSINESS.category} in ${BUSINESS.area}. ${BUSINESS.tagline}`,
     url,
     logo: `${url}icon-512.png`,
     image: `${url}icon-512.png`,
     slogan: BUSINESS.tagline,
-    areaServed: { '@type': 'City', name: 'Ahmedabad', containedInPlace: { '@type': 'State', name: 'Gujarat' } },
+    areaServed: { '@type': 'City', name: BUSINESS.city, containedInPlace: { '@type': 'State', name: 'Gujarat' } },
     founder: { '@type': 'Person', name: BUSINESS.founder.name, jobTitle: BUSINESS.founder.title, description: BUSINESS.founder.bio },
     ...(settings.business_phone ? { telephone: settings.business_phone } : {}),
     ...(settings.business_email ? { email: settings.business_email } : {}),

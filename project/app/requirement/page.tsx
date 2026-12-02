@@ -2,11 +2,12 @@ import type { Metadata } from 'next';
 import { PublicLayout } from '@/components/site/public-layout';
 import { RequirementForm } from '@/components/site/requirement-form';
 import { serverApi } from '@/lib/server-api';
+import { BUSINESS } from '@/lib/business';
 
 /** Short landing page for social media links (reels, stories): "tell us what you need". */
 export const metadata: Metadata = {
   title: 'Tell Us Your Property Requirement',
-  description: 'Share your budget, BHK and preferred area in Ahmedabad and the Jalaram Real Estate team will contact you with matching properties.',
+  description: `Share your budget, BHK and preferred area in Ahmedabad and the ${BUSINESS.name} team will contact you with matching properties.`,
   alternates: { canonical: '/requirement' },
   // A form with no listings of its own: reachable from links, kept out of search results.
   robots: { index: false, follow: true },

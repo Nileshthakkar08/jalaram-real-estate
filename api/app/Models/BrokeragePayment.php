@@ -13,7 +13,7 @@ class BrokeragePayment extends Model
     public const METHODS = ['cash', 'bank_transfer', 'upi', 'cheque', 'card', 'other'];
 
     protected $fillable = [
-        'brokerage_agreement_id', 'deal_id', 'type', 'amount', 'payment_date', 'method', 'reference_number',
+        'brokerage_agreement_id', 'deal_id', 'idempotency_key', 'type', 'amount', 'payment_date', 'method', 'reference_number',
         'receipt_number', 'notes', 'recorded_by', 'voided_at', 'voided_by', 'void_reason',
     ];
 

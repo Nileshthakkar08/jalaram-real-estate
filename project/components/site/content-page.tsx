@@ -3,11 +3,11 @@ import type { ReactNode } from 'react';
 /** Hero band + readable column used by static content pages. */
 export function ContentHero({ eyebrow, title, intro }: { eyebrow?: string; title: string; intro?: ReactNode }) {
   return (
-    <section className="bg-primary py-14 lg:py-20">
+    <section className="content-hero bg-primary py-14 lg:py-[76px]">
       <div className="container-mw container-px text-primary-foreground">
-        {eyebrow && <span className="text-sm font-medium uppercase tracking-wider text-accent">{eyebrow}</span>}
-        <h1 className="mt-2 max-w-3xl text-balance font-serif text-3xl font-bold lg:text-5xl">{title}</h1>
-        {intro && <p className="mt-4 max-w-2xl text-lg text-primary-foreground/80">{intro}</p>}
+        {eyebrow && <span className="content-hero-eyebrow text-xs font-semibold uppercase tracking-[.18em] text-accent">{eyebrow}</span>}
+        <h1 className="mt-3 max-w-4xl text-balance font-serif text-3xl font-medium leading-[1.12] lg:text-[52px]">{title}</h1>
+        {intro && <p className="mt-5 max-w-2xl text-base leading-relaxed text-primary-foreground/80 lg:text-lg">{intro}</p>}
       </div>
     </section>
   );

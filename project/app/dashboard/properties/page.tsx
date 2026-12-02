@@ -14,6 +14,7 @@ import { qs } from '@/lib/api';
 import { listingStatusLabels } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import type { ManagedProperty, Paginated } from '@/lib/types';
+import { BUSINESS } from '@/lib/business';
 
 const FILTERS = ['', 'draft', 'pending', 'published', 'rejected', 'unavailable', 'expired', 'closed', 'suspended'];
 
@@ -61,7 +62,7 @@ export default function OwnerPropertiesPage() {
     <>
       <PageHeader
         title="My Listings"
-        description="Drafts are private. Submitted listings are reviewed by Jalaram before they go live."
+        description={`Drafts are private. Submitted listings are reviewed by ${BUSINESS.name} before they go live.`}
         actions={<Button asChild className="gap-2"><Link href="/dashboard/properties/new"><PlusCircle className="h-4 w-4" /> Add listing</Link></Button>}
       />
       <Suspense fallback={<LoadingState />}>

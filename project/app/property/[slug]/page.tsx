@@ -13,6 +13,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import type { Metadata } from 'next';
 import type { PublicProperty } from '@/lib/types';
+import { BUSINESS, publicSiteUrl } from '@/lib/business';
 
 export const revalidate = 60;
 
@@ -59,7 +60,7 @@ function hasAmount(value: string | null | undefined): boolean {
 }
 
 function structuredData(property: PublicProperty) {
-  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000';
+  const siteUrl = publicSiteUrl();
   return {
     '@context': 'https://schema.org',
     '@type': 'RealEstateListing',
@@ -135,7 +136,7 @@ export default async function PropertyDetailPage({ params }: PageProps) {
       />
 
       {/* Breadcrumbs */}
-      <nav aria-label="Breadcrumb" className="border-b border-border bg-card">
+      <nav aria-label="Breadcrumb" className="property-detail-breadcrumb border-b border-border bg-card">
         <div className="container-mw container-px flex items-center gap-1.5 py-3 text-sm text-muted-foreground">
           <Link href="/" className="flex items-center gap-1 hover:text-primary"><Home className="h-3.5 w-3.5" /> Home</Link>
           <ChevronRight className="h-3.5 w-3.5" />
@@ -158,17 +159,20 @@ export default async function PropertyDetailPage({ params }: PageProps) {
       </nav>
 
       {/* Gallery */}
-      <div className="container-mw container-px py-6 lg:py-8">
+      <div className="property-detail-gallery container-mw container-px py-5 lg:py-8">
         <PropertyGallery images={images} title={property.title} />
+      </div>
+      <div className="property-mobile-enquiry container-mw container-px lg:hidden">
+        <Link href="#request-visit" className="inline-flex min-h-12 w-full items-center justify-center rounded-lg bg-primary px-5 text-sm font-semibold text-primary-foreground shadow-sm">Enquire or book a visit <ChevronRight className="ml-2 h-4 w-4" /></Link>
       </div>
 
       {/* Main content */}
-      <div className="container-mw container-px pb-16">
-        <div className="grid gap-8 lg:grid-cols-[1fr_380px]">
+      <div className="property-detail-page container-mw container-px pb-16 pt-6 lg:pt-5">
+        <div className="property-detail-layout grid gap-8 lg:grid-cols-[minmax(0,1fr)_370px] xl:gap-12">
           {/* Left: Details */}
-          <div className="space-y-8">
+          <div className="property-detail-content space-y-9">
             {/* Title + price */}
-            <div>
+            <div className="property-detail-overview">
               <div className="flex flex-wrap gap-2">
                 <span className="inline-flex items-center rounded-full bg-primary px-3 py-1 text-xs font-medium text-primary-foreground">
                   {property.listing_purpose === 'sale' ? 'For Sale' : 'For Rent'}
@@ -183,12 +187,12 @@ export default async function PropertyDetailPage({ params }: PageProps) {
                   Ref: {property.reference_code}
                 </span>
               </div>
-              <h1 className="mt-3 font-serif text-2xl font-bold leading-tight lg:text-3xl">{property.title}</h1>
-              <div className="mt-2 flex items-center gap-1.5 text-muted-foreground">
+              <h1 className="property-detail-title mt-4 font-serif text-3xl font-medium leading-tight lg:text-[42px]">{property.title}</h1>
+              <div className="property-detail-address mt-3 flex items-center gap-1.5 text-muted-foreground">
                 <MapPin className="h-4 w-4 shrink-0 text-accent" />
                 <span>{property.public_address}{property.locality ? `, ${property.locality.name}` : ''}, Ahmedabad</span>
               </div>
-              <p className="mt-4 font-serif text-3xl font-bold text-primary lg:text-4xl">
+              <p className="property-detail-price mt-5 font-serif text-3xl font-semibold text-primary lg:text-[40px]">
                 {formatPrice(property.price, property.listing_purpose)}
                 {property.price_negotiable && <span className="ml-2 align-middle text-sm font-medium text-muted-foreground">Negotiable</span>}
               </p>
@@ -198,7 +202,7 @@ export default async function PropertyDetailPage({ params }: PageProps) {
             </div>
 
             {/* Key specs */}
-            <div className={`grid grid-cols-2 gap-4 rounded-xl border border-border bg-card p-5 ${property.property_type === 'plot' ? '' : 'sm:grid-cols-4'}`}>
+            <div className={`property-detail-facts grid grid-cols-2 gap-4 rounded-xl border border-border bg-card p-5 sm:p-6 ${property.property_type === 'plot' ? '' : 'sm:grid-cols-4'}`}>
               {(property.property_type === 'plot'
                 ? [
                     { icon: Maximize, label: 'Area', value: formatArea(property.area_sqft, property.area_unit) },
@@ -221,8 +225,10 @@ export default async function PropertyDetailPage({ params }: PageProps) {
 
             {/* Description */}
             <div>
-              <h2 className="font-serif text-xl font-semibold">About this property</h2>
-              <p className="mt-3 whitespace-pre-line leading-relaxed text-muted-foreground">{property.description}</p>
+              <h2 className="property-section-heading font-serif text-xl font-semibold">About this property</h2>
+              <p className="mt-3 whitespace-pre-line leading-relaxed text-muted-foreground">
+                {property.description?.trim() || 'Contact our team for additional details about this property.'}
+              </p>
             </div>
 
             {/* Video tour */}
@@ -276,7 +282,7 @@ export default async function PropertyDetailPage({ params }: PageProps) {
 
             {/* How it works / brokerage */}
             <div className="rounded-xl border border-accent/30 bg-accent/5 p-5">
-              <h2 className="flex items-center gap-2 font-serif text-lg font-semibold"><Info className="h-5 w-5 text-accent" /> How Jalaram handles this listing</h2>
+              <h2 className="flex items-center gap-2 font-serif text-lg font-semibold"><Info className="h-5 w-5 text-accent" /> How {BUSINESS.name} handles this listing</h2>
               <ul className="mt-3 space-y-2 text-sm text-muted-foreground">
                 <li>• Send an enquiry or visit request — it goes to our central team, not directly to the owner.</li>
                 <li>• We confirm your requirement, check availability with the owner and schedule a site visit.</li>
@@ -318,7 +324,7 @@ export default async function PropertyDetailPage({ params }: PageProps) {
           </div>
 
           {/* Right: Sticky sidebar */}
-          <div className="lg:sticky lg:top-24 lg:self-start">
+          <div id="request-visit" className="property-detail-contact lg:sticky lg:top-24 lg:self-start scroll-mt-24">
             <PropertyContactPanel property={property} />
 
             {/* Disclaimer */}

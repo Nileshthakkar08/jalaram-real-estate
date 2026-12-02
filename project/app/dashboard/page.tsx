@@ -11,6 +11,7 @@ import { Button } from '@/components/ui/button';
 import { useApi } from '@/hooks/use-api';
 import { useAuth } from '@/lib/auth-context';
 import type { ManagedProperty } from '@/lib/types';
+import { BUSINESS } from '@/lib/business';
 
 interface OwnerDashboard {
   counts: Record<string, number>;
@@ -43,7 +44,7 @@ export default function OwnerDashboardPage() {
             <div className="flex items-start gap-3 rounded-xl border border-accent/30 bg-accent/5 p-4 text-sm">
               <Headphones className="mt-0.5 h-5 w-5 shrink-0 text-accent" />
               <p className="text-muted-foreground">
-                <strong className="text-foreground">Enquiries are managed by the Jalaram team.</strong> Buyers and tenants contact us, not you
+                <strong className="text-foreground">Enquiries are managed by the {BUSINESS.name} team.</strong> Buyers and tenants contact us, not you
                 directly. We screen them, check availability with you and arrange site visits at a time that suits you.
               </p>
             </div>

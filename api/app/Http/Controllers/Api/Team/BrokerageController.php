@@ -18,6 +18,7 @@ use App\Services\ReportService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 
 class BrokerageController extends Controller
 {
@@ -66,7 +67,12 @@ class BrokerageController extends Controller
     public function storePayment(BrokeragePaymentRequest $request, BrokerageAgreement $agreement): JsonResponse
     {
         $this->authorize('manageFinance', $agreement->deal);
-        $payment = $this->ledger->record($agreement, $request->user(), $request->validated());
+        $payment = DB::transaction(function () use ($agreement, $request) {
+            $payment = $this->ledger->record($agreement, $request->user(), $request->validated());
+            $this->deals->syncFinancialWorkflowStage($agreement->deal, $request->user());
+
+            return $payment;
+        });
 
         return response()->json([
             'data' => new BrokeragePaymentResource($payment->load('recorder')),
@@ -78,7 +84,10 @@ class BrokerageController extends Controller
     {
         $this->authorize('manageFinance', $payment->deal);
         $data = $request->validate(['reason' => ['required', 'string', 'max:1000']]);
-        $this->ledger->void($payment, $request->user(), $data['reason']);
+        DB::transaction(function () use ($payment, $request, $data) {
+            $this->ledger->void($payment, $request->user(), $data['reason']);
+            $this->deals->syncFinancialWorkflowStage($payment->deal, $request->user());
+        });
 
         return response()->json([
             'data' => new BrokeragePaymentResource($payment->fresh('recorder')),

@@ -16,16 +16,17 @@ import { api, errorMessage } from '@/lib/api';
 import { toast } from '@/hooks/use-toast';
 import { formatArea, formatDate, formatPrice, humanize, listingStatusLabels, propertyTypeLabel } from '@/lib/format';
 import type { ManagedProperty } from '@/lib/types';
+import { BUSINESS } from '@/lib/business';
 
 const STATUS_HELP: Record<string, string> = {
   draft: 'Only you can see this draft. Add photos and submit it for review when ready.',
   pending: 'Our team is reviewing your listing. It will appear on the website once approved.',
-  published: 'Your listing is live. Enquiries come to the Jalaram team, who will contact you to arrange visits.',
+  published: `Your listing is live. Enquiries come to the ${BUSINESS.name} team, who will contact you to arrange visits.`,
   rejected: 'Our team asked for changes. Update the listing and submit it again.',
   unavailable: 'You marked this listing unavailable. It is hidden from the website.',
-  expired: 'This listing has passed its publication period. Contact Jalaram to renew it.',
+  expired: `This listing has passed its publication period. Contact ${BUSINESS.name} to renew it.`,
   closed: 'This listing is closed.',
-  suspended: 'This listing has been suspended by Jalaram. Contact us for details.',
+  suspended: `This listing has been suspended by ${BUSINESS.name}. Contact us for details.`,
 };
 
 export default function OwnerPropertyDetailPage() {

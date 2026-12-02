@@ -7,8 +7,8 @@ use App\Http\Requests\DealRequest;
 use App\Http\Resources\AuditLogResource;
 use App\Http\Resources\DealResource;
 use App\Models\AuditLog;
-use App\Models\BrokerageRule;
 use App\Models\BrokeragePayment;
+use App\Models\BrokerageRule;
 use App\Models\Deal;
 use App\Models\Lead;
 use App\Models\Property;
@@ -77,6 +77,13 @@ class DealController extends Controller
 
         return response()->json([
             'data' => new DealResource($deal),
+            'workflow_context' => [
+                'lead_received' => $deal->lead !== null,
+                'customer_contacted' => $deal->lead?->last_contacted_at !== null,
+                'property_shortlisted' => true,
+                'site_visit_completed' => $deal->lead?->siteVisits()
+                    ->where('property_id', $deal->property_id)->where('status', 'completed')->exists() ?? false,
+            ],
             'audit' => AuditLogResource::collection($audit),
             'can' => [
                 'manage_finance' => $request->user()->can('manageFinance', Deal::class),

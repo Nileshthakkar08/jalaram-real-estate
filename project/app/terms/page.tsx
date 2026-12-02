@@ -2,17 +2,18 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { PublicLayout } from '@/components/site/public-layout';
 import { ContentHero, Prose } from '@/components/site/content-page';
+import { BUSINESS } from '@/lib/business';
 
 export const metadata: Metadata = {
   title: 'Terms and Conditions',
-  description: 'Terms for using the Jalaram Real Estate website and owner portal.',
+  description: `Terms for using the ${BUSINESS.name} website and owner portal.`,
   alternates: { canonical: '/terms' },
 };
 
 export default function TermsPage() {
   return (
     <PublicLayout>
-      <ContentHero eyebrow="Legal" title="Terms and Conditions" intro="Last updated: 23 October 2026" />
+      <ContentHero eyebrow="Legal" title="Terms and Conditions" intro="Last updated: 2 December 2026" />
       <section className="py-12 lg:py-16">
         <div className="container-mw container-px max-w-3xl">
           <Prose>
@@ -20,7 +21,7 @@ export default function TermsPage() {
 
             <h2>Our role</h2>
             <p>
-              Jalaram Real Estate acts as a property broker. We publish listings provided by owners, handle enquiries from buyers and tenants,
+              {BUSINESS.name} acts as a property broker. We publish listings provided by owners, handle enquiries from buyers and tenants,
               coordinate site visits and support negotiation. We are not the owner of listed properties and are not a party to the sale or
               lease agreement between owner and buyer/tenant.
             </p>

@@ -3,13 +3,13 @@
 namespace Tests\Feature;
 
 use App\Models\AuditLog;
-use App\Models\BrokerageAgreement;
 use App\Models\BrokerageRule;
 use App\Models\Deal;
 use App\Models\Lead;
 use App\Models\Locality;
 use App\Models\Property;
 use App\Models\User;
+use Illuminate\Support\Str;
 use Tests\TestCase;
 
 class BrokerageTest extends TestCase
@@ -144,13 +144,17 @@ class BrokerageTest extends TestCase
         $this->rentRuleFixed('10000');
         $deal = $this->openDeal($this->publishedProperty(['listing_purpose' => 'rent', 'price' => 12000]), ['final_price' => 12000]);
         $agreement = $deal->agreements()->sole();
-        $pay = fn (array $d) => $this->as($this->finance)->postJson("/api/v1/team/agreements/{$agreement->id}/payments", $d + ['payment_date' => today()->toDateString()]);
+        $pay = fn (array $d) => $this->as($this->finance)->postJson("/api/v1/team/agreements/{$agreement->id}/payments", $d + [
+            'idempotency_key' => (string) Str::uuid(), 'payment_date' => today()->toDateString(),
+        ]);
 
         $pay(['type' => 'payment', 'amount' => 1000, 'method' => 'cash'])->assertStatus(409); // not agreed yet
         $this->as($this->agent)->patchJson("/api/v1/team/agreements/{$agreement->id}", ['agreed_amount' => 10000])->assertOk();
 
         // Agents cannot record money.
-        $this->as($this->agent)->postJson("/api/v1/team/agreements/{$agreement->id}/payments", ['type' => 'payment', 'amount' => 100, 'method' => 'cash', 'payment_date' => today()->toDateString()])->assertForbidden();
+        $this->as($this->agent)->postJson("/api/v1/team/agreements/{$agreement->id}/payments", [
+            'type' => 'payment', 'amount' => 100, 'method' => 'cash', 'payment_date' => today()->toDateString(), 'idempotency_key' => (string) Str::uuid(),
+        ])->assertForbidden();
 
         $first = $pay(['type' => 'payment', 'amount' => '4000.50', 'method' => 'upi', 'reference_number' => 'UPI1'])->assertCreated();
         $this->assertSame(['partially_paid', '5999.50'], [$agreement->fresh()->status, $agreement->fresh()->outstanding_amount]);
@@ -193,13 +197,13 @@ class BrokerageTest extends TestCase
         $deal = $this->openDeal($this->publishedProperty(['listing_purpose' => 'rent', 'price' => 12000]), ['final_price' => 12000]);
         $agreement = $deal->agreements()->sole();
         $this->as($this->agent)->patchJson("/api/v1/team/agreements/{$agreement->id}", ['agreed_amount' => 10000])->assertOk();
-        $this->as($this->finance)->postJson("/api/v1/team/agreements/{$agreement->id}/payments", ['type' => 'payment', 'amount' => 2000, 'method' => 'cash', 'payment_date' => today()->toDateString()])->assertCreated();
+        $this->as($this->finance)->postJson("/api/v1/team/agreements/{$agreement->id}/payments", ['type' => 'payment', 'amount' => 2000, 'method' => 'cash', 'payment_date' => today()->toDateString(), 'idempotency_key' => (string) Str::uuid()])->assertCreated();
 
         $this->as($this->agent)->postJson("/api/v1/team/deals/{$deal->id}/status", ['status' => 'closed_lost'])->assertStatus(422);
         $this->as($this->agent)->postJson("/api/v1/team/deals/{$deal->id}/status", ['status' => 'closed_lost', 'reason' => 'Tenant backed out'])->assertOk();
         $this->assertNotSame('cancelled', $agreement->fresh()->status); // token received stays visible for refund
 
-        $this->as($this->finance)->postJson("/api/v1/team/agreements/{$agreement->id}/payments", ['type' => 'refund', 'amount' => 2000, 'method' => 'cash', 'notes' => 'Token returned', 'payment_date' => today()->toDateString()])->assertCreated();
+        $this->as($this->finance)->postJson("/api/v1/team/agreements/{$agreement->id}/payments", ['type' => 'refund', 'amount' => 2000, 'method' => 'cash', 'notes' => 'Token returned', 'payment_date' => today()->toDateString(), 'idempotency_key' => (string) Str::uuid()])->assertCreated();
         $this->assertSame('refunded', $agreement->fresh()->status);
 
         $totals = $this->as($this->finance)->getJson('/api/v1/team/brokerage/summary')->json('data.totals');
@@ -225,7 +229,7 @@ class BrokerageTest extends TestCase
         $deal = $this->openDeal($this->publishedProperty(['listing_purpose' => 'rent', 'price' => 12000]), ['final_price' => 12000]);
         $agreement = $deal->agreements()->sole();
         $this->as($this->agent)->patchJson("/api/v1/team/agreements/{$agreement->id}", ['agreed_amount' => 10000])->assertOk();
-        $this->as($this->finance)->postJson("/api/v1/team/agreements/{$agreement->id}/payments", ['type' => 'payment', 'amount' => 6000, 'method' => 'upi', 'payment_date' => today()->toDateString()])->assertCreated();
+        $this->as($this->finance)->postJson("/api/v1/team/agreements/{$agreement->id}/payments", ['type' => 'payment', 'amount' => 6000, 'method' => 'upi', 'payment_date' => today()->toDateString(), 'idempotency_key' => (string) Str::uuid()])->assertCreated();
         $this->as($this->agent)->postJson("/api/v1/team/deals/{$deal->id}/status", ['status' => 'agreement_pending']);
         $this->as($this->agent)->postJson("/api/v1/team/deals/{$deal->id}/status", ['status' => 'closed_won'])->assertOk();
 
@@ -235,5 +239,77 @@ class BrokerageTest extends TestCase
         $this->assertSame('6000.00', $report['by_transaction_type'][0]['collected']);
         $this->assertSame($this->agent->name, $report['by_team_member'][0]['label']);
         $this->assertSame('6000.00', collect($report['by_month'])->firstWhere('month', now()->format('Y-m'))['collected']);
+    }
+
+    public function test_deal_workflow_stage_tracks_agreement_completion_and_real_payments(): void
+    {
+        $this->rentRuleFixed('10000');
+        $deal = $this->openDeal($this->publishedProperty(['listing_purpose' => 'rent', 'price' => 12000]), ['final_price' => 12000]);
+        $agreement = $deal->agreements()->sole();
+
+        $this->assertSame('negotiation_started', $deal->workflow_stage);
+
+        $this->as($this->agent)->postJson("/api/v1/team/deals/{$deal->id}/status", ['status' => 'agreement_pending'])->assertOk()
+            ->assertJsonPath('data.workflow_stage', 'deal_confirmed');
+        $this->as($this->agent)->patchJson("/api/v1/team/agreements/{$agreement->id}", ['agreed_amount' => 10000])->assertOk();
+        $this->assertSame('brokerage_agreed', $deal->fresh()->workflow_stage);
+
+        $this->as($this->agent)->postJson("/api/v1/team/deals/{$deal->id}/status", ['status' => 'closed_won'])->assertOk()
+            ->assertJsonPath('data.workflow_stage', 'transaction_completed');
+        $paymentKey = (string) Str::uuid();
+        $paymentRequest = [
+            'type' => 'payment', 'amount' => 5000, 'method' => 'upi', 'payment_date' => today()->toDateString(), 'idempotency_key' => $paymentKey,
+        ];
+        $firstPayment = $this->as($this->finance)->postJson("/api/v1/team/agreements/{$agreement->id}/payments", $paymentRequest)->assertCreated();
+        $this->as($this->finance)->postJson("/api/v1/team/agreements/{$agreement->id}/payments", $paymentRequest)->assertCreated()
+            ->assertJsonPath('data.id', $firstPayment->json('data.id'));
+        $this->as($this->finance)->postJson("/api/v1/team/agreements/{$agreement->id}/payments", array_replace($paymentRequest, ['amount' => 5001]))
+            ->assertUnprocessable()->assertJsonValidationErrors(['idempotency_key']);
+        $this->assertSame('brokerage_payment_recorded', $deal->fresh()->workflow_stage);
+        $this->assertSame('5000.00', $agreement->fresh()->outstanding_amount);
+        $this->assertSame(1, $agreement->payments()->count());
+
+        $this->as($this->finance)->postJson("/api/v1/team/agreements/{$agreement->id}/payments", [
+            'type' => 'payment', 'amount' => 5000, 'method' => 'cash', 'payment_date' => today()->toDateString(), 'idempotency_key' => (string) Str::uuid(),
+        ])->assertCreated();
+
+        $this->assertSame('deal_closed', $deal->fresh()->workflow_stage);
+        $this->assertGreaterThanOrEqual(4, AuditLog::query()->where('auditable_type', 'Deal')
+            ->where('auditable_id', $deal->id)->where('action', 'deal.workflow_stage_changed')->count());
+    }
+
+    public function test_admin_brokerage_report_filters_every_breakdown_by_deal_dimensions(): void
+    {
+        $this->saleRulePercent('1', 'buyer');
+        $this->rentRuleFixed('10000');
+        $locality = Locality::factory()->create(['name' => 'Nikol']);
+        $sale = $this->openDeal($this->publishedProperty(['title' => 'Nikol Test Villa', 'price' => 5000000, 'locality_id' => $locality->id]), ['final_price' => 5000000]);
+        $rent = $this->openDeal($this->publishedProperty(['listing_purpose' => 'rent', 'price' => 12000]), ['final_price' => 12000]);
+        $this->as($this->agent)->patchJson("/api/v1/team/agreements/{$sale->agreements()->sole()->id}", ['agreed_amount' => 50000])->assertOk();
+        $this->as($this->agent)->patchJson("/api/v1/team/agreements/{$rent->agreements()->sole()->id}", ['agreed_amount' => 10000])->assertOk();
+
+        $report = $this->as($this->admin())->getJson('/api/v1/admin/reports/finance?transaction_type=sale&locality_id='.$locality->id.'&assigned_to='.$this->agent->id.'&property=Nikol%20Test%20Villa')
+            ->assertOk()->json('data');
+
+        $this->assertSame('50000.00', $report['totals']['agreed']);
+        $this->assertCount(1, $report['by_transaction_type']);
+        $this->assertSame('sale', $report['by_transaction_type'][0]['key']);
+        $this->assertSame('Nikol', $report['by_locality'][0]['label']);
+        $this->assertSame($this->agent->name, $report['by_team_member'][0]['label']);
+    }
+
+    public function test_deal_assignment_only_accepts_active_staff_accounts(): void
+    {
+        $property = $this->publishedProperty();
+        $lead = Lead::factory()->create(['assigned_to' => $this->agent->id, 'status' => 'contacted', 'property_id' => $property->id]);
+        $owner = $this->owner();
+
+        $this->as($this->agent)->postJson('/api/v1/team/deals', [
+            'lead_id' => $lead->id,
+            'property_id' => $property->id,
+            'assigned_to' => $owner->id,
+        ])->assertUnprocessable()->assertJsonValidationErrors(['assigned_to']);
+
+        $this->assertDatabaseMissing('deals', ['lead_id' => $lead->id]);
     }
 }

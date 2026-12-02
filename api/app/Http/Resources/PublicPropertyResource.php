@@ -23,6 +23,21 @@ class PublicPropertyResource extends JsonResource
     public function toArray(Request $request): array
     {
         $images = $this->whenLoaded('images');
+        $premiumAssets = $this->relationLoaded('premiumServiceOrders')
+            ? $this->premiumServiceOrders->flatMap(fn ($order) => $order->assets)->where('review_status', 'approved')
+            : collect();
+        $premiumPhotos = $premiumAssets->where('asset_type', 'photo')->map(fn ($asset) => [
+            'id' => -$asset->id,
+            'url' => $asset->url,
+            'width' => null,
+            'height' => null,
+            'sort_order' => 1000 + $asset->id,
+            'alt' => $this->title.' professional photography',
+        ])->values();
+        $coverImage = $premiumPhotos->first() ?? ($this->relationLoaded('images') && $this->images->isNotEmpty()
+            ? (new PropertyImageResource($this->images->first()))->toArray($request)
+            : null);
+        $premiumVideo = $premiumAssets->firstWhere('asset_type', 'video');
 
         $base = [
             'id' => $this->id,
@@ -40,17 +55,15 @@ class PublicPropertyResource extends JsonResource
             'bathrooms' => $this->bathrooms,
             'furnishing' => $this->furnishing,
             'public_address' => $this->public_address,
-            'is_featured' => $this->is_featured,
+            'is_featured' => (bool) ($this->is_featured || $this->has_active_premium_feature),
             'locality' => $this->whenLoaded('locality', fn () => [
                 'name' => $this->locality->name,
                 'slug' => $this->locality->slug,
                 // Typed-in localities stay inactive (no area page) until an admin activates them.
                 'has_page' => $this->locality->is_active,
             ]),
-            'cover_image' => $this->relationLoaded('images') && $this->images->isNotEmpty()
-                ? new PropertyImageResource($this->images->first())
-                : null,
-            'has_video' => (bool) $this->video_path,
+            'cover_image' => $coverImage,
+            'has_video' => (bool) ($this->video_path || $premiumVideo),
             'published_at' => $this->published_at?->toIso8601String(),
             'updated_at' => $this->updated_at?->toIso8601String(),
         ];
@@ -69,8 +82,12 @@ class PublicPropertyResource extends JsonResource
             'facing' => $this->facing,
             'property_age_years' => $this->property_age_years,
             'available_from' => $this->available_from?->toDateString(),
-            'images' => PropertyImageResource::collection($images),
-            'video' => $this->resource->videoData(),
+            'images' => array_merge(PropertyImageResource::collection($images)->resolve($request), $premiumPhotos->all()),
+            'video' => $this->resource->videoData() ?? ($premiumVideo ? [
+                'url' => $premiumVideo->url,
+                'mime' => $premiumVideo->mime_type,
+                'size_bytes' => (int) $premiumVideo->size_bytes,
+            ] : null),
             'amenities' => $this->whenLoaded('amenities', fn () => $this->amenities->map->only(['name', 'slug'])),
         ];
     }

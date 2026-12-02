@@ -7,12 +7,12 @@ import { BUSINESS } from '@/lib/business';
 
 export const metadata: Metadata = {
   title: 'About Us',
-  description: 'Jalaram Real Estate is a residential property brokerage in Ahmedabad founded by Nilesh Thakkar. We manage every enquiry, site visit and negotiation for buyers, tenants and owners.',
+  description: `${BUSINESS.name} is a managed real estate service in Ahmedabad. Our team coordinates property enquiries, site visits and negotiations for buyers, tenants and owners.`,
   alternates: { canonical: '/about' },
 };
 
 const principles = [
-  { icon: Headphones, title: 'One team for every enquiry', desc: 'Buyers and tenants contact Jalaram, not the owner directly. A named team member follows up, so nothing falls through the cracks.' },
+  { icon: Headphones, title: 'One team for every enquiry', desc: `Buyers and tenants contact ${BUSINESS.name}, not the owner directly. A named team member follows up, so nothing falls through the cracks.` },
   { icon: ShieldCheck, title: 'Listings reviewed before publishing', desc: 'Owners submit listings through our portal and our team reviews them before they appear on the website.' },
   { icon: Handshake, title: 'Clear brokerage terms', desc: 'Brokerage is earned only when a transaction completes, and the amount and paying party are agreed in writing before closing.' },
   { icon: Building2, title: 'Focused on Ahmedabad', desc: 'We work across Ahmedabad’s residential neighbourhoods — from Bodakdev and Prahlad Nagar to Bopal, Shela and Gota.' },
@@ -26,7 +26,7 @@ export default function AboutPage() {
         title={`About ${BUSINESS.name}`}
         intro="We are a residential property brokerage in Ahmedabad. We help people buy, rent and sell homes by managing the whole process — from the first enquiry to the final agreement."
       />
-      <section className="py-16 lg:py-20">
+      <section className="about-approach py-16 lg:py-20">
         <div className="container-mw container-px">
           <div className="grid gap-10 lg:grid-cols-2">
             <div>
@@ -57,7 +57,7 @@ export default function AboutPage() {
             </div>
             <div className="grid gap-4 sm:grid-cols-2">
               {principles.map((p) => (
-                <div key={p.title} className="rounded-xl border border-border bg-card p-5">
+                <div key={p.title} className="about-principle rounded-xl border border-border bg-card p-5 sm:p-6">
                   <p.icon className="h-7 w-7 text-accent" />
                   <h3 className="mt-3 font-serif text-lg font-semibold">{p.title}</h3>
                   <p className="mt-2 text-sm text-muted-foreground">{p.desc}</p>
@@ -67,7 +67,7 @@ export default function AboutPage() {
           </div>
         </div>
       </section>
-      <section id="founder" className="scroll-mt-20 border-t border-border bg-card py-16 lg:py-20">
+      <section id="founder" className="about-founder scroll-mt-20 border-t border-border bg-card py-16 lg:py-20">
         <div className="container-mw container-px">
           <div className="flex max-w-3xl flex-col gap-6 sm:flex-row sm:items-start">
             <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground" aria-hidden>

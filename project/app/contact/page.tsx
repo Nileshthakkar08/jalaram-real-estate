@@ -4,15 +4,23 @@ import { PublicLayout } from '@/components/site/public-layout';
 import { ContentHero } from '@/components/site/content-page';
 import { EnquiryForm } from '@/components/site/enquiry-form';
 import { serverApi } from '@/lib/server-api';
-import { callLink, whatsappLink } from '@/lib/business';
+import { BUSINESS, callLink, whatsappLink } from '@/lib/business';
 
 export const metadata: Metadata = {
   title: 'Contact Us',
-  description: 'Contact Jalaram Real Estate in Ahmedabad about buying, renting or selling a property.',
+  description: `Contact ${BUSINESS.name} in Ahmedabad about buying, renting or selling a property.`,
   alternates: { canonical: '/contact' },
 };
 
-export default async function ContactPage() {
+export default async function ContactPage({ searchParams }: { searchParams?: { service?: string | string[] } }) {
+  const serviceKey = Array.isArray(searchParams?.service) ? searchParams?.service[0] : searchParams?.service;
+  const serviceNames: Record<string, string> = {
+    featured: 'Featured Property Promotion',
+    media: 'Professional Photography & Video',
+    verification: 'Property Verification Coordination',
+    priority_marketing: 'Priority Marketing',
+  };
+  const serviceName = serviceKey ? serviceNames[serviceKey] : undefined;
   const settings = await serverApi.settings();
   const phoneHref = callLink(settings);
   const whatsappHref = whatsappLink(settings, 'Hello, I would like to enquire about a property.');
@@ -29,16 +37,16 @@ export default async function ContactPage() {
       <ContentHero
         eyebrow="Contact"
         title="Talk to our team"
-        intro="Tell us what you are looking for — buying, renting or selling — and a member of our team will get back to you."
+        intro={serviceName ? `Ask our team about ${serviceName}. A member of AAPNU HOMES will follow up with service details and pricing.` : 'Tell us what you are looking for — buying, renting or selling — and a member of our team will get back to you.'}
       />
       <section className="py-14 lg:py-20">
-        <div className="container-mw container-px grid gap-8 lg:grid-cols-[1fr_1.3fr]">
+        <div className="contact-layout container-mw container-px grid gap-8 lg:grid-cols-[.85fr_1.15fr] lg:gap-12">
           <div className="space-y-4">
             <h2 className="font-serif text-2xl font-bold">Get in touch</h2>
             {details.length > 0 ? (
               <ul className="space-y-3">
                 {details.map((d) => (
-                  <li key={d.label} className="flex items-start gap-3 rounded-xl border border-border bg-card p-4">
+                  <li key={d.label} className="contact-info-card flex items-start gap-3 rounded-xl border border-border bg-card p-4 sm:p-5">
                     <d.icon className="mt-0.5 h-5 w-5 shrink-0 text-accent" />
                     <div>
                       <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">{d.label}</p>
@@ -55,10 +63,10 @@ export default async function ContactPage() {
               <p className="text-muted-foreground">Use the form to send us a message and we will contact you.</p>
             )}
           </div>
-          <div className="rounded-xl border border-border bg-card p-6 shadow-sm lg:p-8">
+          <div className="contact-form-card rounded-2xl border border-border bg-card p-5 shadow-[0_16px_48px_rgba(23,35,31,.07)] sm:p-7 lg:p-8">
             <h2 className="font-serif text-xl font-bold">Send us a message</h2>
             <div className="mt-6">
-              <EnquiryForm showInterest leadType="general" submitLabel="Send Message" />
+              <EnquiryForm showInterest={!serviceName} leadType={serviceName ? 'sell' : 'general'} initialMessage={serviceName ? `I would like to know more about ${serviceName}, including current pricing and next steps.` : undefined} submitLabel={serviceName ? 'Request service details' : 'Send Message'} />
             </div>
           </div>
         </div>

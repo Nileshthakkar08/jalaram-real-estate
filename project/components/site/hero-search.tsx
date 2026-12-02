@@ -33,7 +33,7 @@ export function HeroSearch({ localities }: { localities: Locality[] }) {
   };
 
   return (
-    <form onSubmit={submit} className="mx-auto mt-10 max-w-2xl rounded-2xl border border-primary-foreground/15 bg-card p-4 text-left shadow-2xl lg:p-6" role="search">
+    <form onSubmit={submit} className="home-search mx-auto mt-9 max-w-4xl border border-white/50 bg-background p-4 text-left shadow-2xl lg:p-5" role="search">
       <div className="mb-4 inline-flex rounded-lg bg-muted p-1" role="radiogroup" aria-label="Buy or rent">
         {(['sale', 'rent'] as const).map((value) => (
           <button
@@ -95,7 +95,7 @@ export function HeroSearch({ localities }: { localities: Locality[] }) {
         type="submit"
         className="mt-4 flex w-full items-center justify-center gap-2 rounded-lg bg-primary px-6 py-3 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90"
       >
-        <Search className="h-4 w-4 text-accent" /> Search Properties
+        <Search className="h-4 w-4 text-accent" /> Explore Properties
       </button>
     </form>
   );

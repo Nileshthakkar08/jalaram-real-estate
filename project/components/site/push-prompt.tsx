@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Bell, CheckCircle2, Loader2, PlusSquare, Share, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { enablePush, getPushPublicKey, pushSupported, refreshPushSubscription } from '@/lib/push';
+import { BUSINESS } from '@/lib/business';
 
 const DISMISS_KEY = 'jre-push-prompt-dismissed-at';
 const DISMISS_DAYS = 14;
@@ -142,7 +143,7 @@ export function PushPrompt() {
             {view === 'ios-install' ? (
               <>
                 <p className="mt-2 text-sm text-muted-foreground">
-                  On iPhone, notifications work when you add Jalaram Real Estate to your Home Screen:
+                  On iPhone, notifications work when you add {BUSINESS.name} to your Home Screen:
                 </p>
                 <ol className="mt-5 space-y-3 text-left text-sm">
                   <li className="flex items-center gap-3 rounded-lg bg-muted px-3 py-2.5">

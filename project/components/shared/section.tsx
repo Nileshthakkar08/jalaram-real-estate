@@ -3,7 +3,7 @@ import { cn } from '@/lib/utils';
 
 export function Section({ title, actions, children, className }: { title?: ReactNode; actions?: ReactNode; children: ReactNode; className?: string }) {
   return (
-    <section className={cn('rounded-xl border border-border bg-card p-5', className)}>
+    <section className={cn('workspace-panel rounded-xl border border-border bg-card p-5 sm:p-6', className)}>
       {(title || actions) && (
         <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
           {title && <h2 className="font-serif text-lg font-semibold">{title}</h2>}

@@ -59,7 +59,7 @@ class User extends Authenticatable implements MustVerifyEmail
         return $this->role === self::ROLE_OWNER;
     }
 
-    /** Internal Jalaram staff: team members and admins. */
+    /** Internal brokerage staff: team members and admins. */
     public function isStaff(): bool
     {
         return in_array($this->role, [self::ROLE_TEAM, self::ROLE_ADMIN], true);

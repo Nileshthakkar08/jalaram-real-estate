@@ -45,8 +45,9 @@ class PropertySearchController extends Controller
     /** @return array<string, mixed> the paginated JSON body */
     private function search(Request $request, array $filters): array
     {
-        $query = Property::query()->publiclyVisible()
-            ->with(['locality', 'images' => fn ($q) => $q->limit(1)])
+        $query = Property::query()->publiclyVisible()->withActiveFeaturedPromotion()
+            ->with(['locality', 'images' => fn ($q) => $q->limit(1), 'premiumServiceOrders' => fn ($orders) => $orders
+                ->where('service_type', 'media')->where('payment_status', 'paid')->whereIn('status', ['published', 'completed'])->with('assets')])
             ->when($filters['purpose'] ?? null, fn ($q, $v) => $q->where('listing_purpose', $v))
             ->when($filters['locality'] ?? null, fn ($q, $v) => $q->whereHas('locality', fn ($l) => $l->where('slug', $v)))
             ->when($filters['type'] ?? null, fn ($q, $v) => $q->where('property_type', $v))
@@ -54,11 +55,22 @@ class PropertySearchController extends Controller
             ->when($filters['min_price'] ?? null, fn ($q, $v) => $q->where('price', '>=', $v))
             ->when($filters['max_price'] ?? null, fn ($q, $v) => $q->where('price', '<=', $v))
             ->when($filters['furnishing'] ?? null, fn ($q, $v) => $q->where('furnishing', $v))
-            ->when($request->boolean('featured'), fn ($q) => $q->where('is_featured', true))
+            ->when($request->boolean('featured'), fn ($q) => $q->where(fn ($featured) => $featured
+                ->where('properties.is_featured', true)
+                ->orWhereHas('premiumServiceOrders', fn ($orders) => $orders
+                    ->whereIn('service_type', ['featured', 'priority_marketing'])
+                    ->where('payment_status', 'paid')
+                    ->whereIn('status', ['approved', 'scheduled', 'in_progress', 'published', 'completed'])
+                    ->whereNotNull('starts_at')->where('starts_at', '<=', now())
+                    ->whereNotNull('ends_at')->where('ends_at', '>', now()))))
             ->when($filters['q'] ?? null, function ($q, $term) {
                 $like = '%'.str_replace(['%', '_'], ['\%', '\_'], $term).'%';
                 $q->where(fn ($w) => $w->where('title', 'like', $like)->orWhere('public_address', 'like', $like)->orWhere('reference_code', 'like', $like));
             });
+
+        if (! array_key_exists('sort', $filters) || $filters['sort'] === 'newest') {
+            $query->orderByRaw('CASE WHEN properties.is_featured = 1 OR EXISTS (SELECT 1 FROM premium_service_orders WHERE premium_service_orders.property_id = properties.id AND premium_service_orders.service_type IN (?, ?) AND premium_service_orders.payment_status = ? AND premium_service_orders.status IN (?, ?, ?, ?, ?) AND premium_service_orders.starts_at <= ? AND premium_service_orders.ends_at > ?) THEN 1 ELSE 0 END DESC', ['featured', 'priority_marketing', 'paid', 'approved', 'scheduled', 'in_progress', 'published', 'completed', now(), now()]);
+        }
 
         match ($filters['sort'] ?? 'newest') {
             'price_asc' => $query->orderBy('price')->orderByDesc('id'),
@@ -73,13 +85,15 @@ class PropertySearchController extends Controller
 
     public function show(string $slug): JsonResponse
     {
-        $property = Property::query()->publiclyVisible()
-            ->with(['locality', 'images', 'amenities'])
+        $property = Property::query()->publiclyVisible()->withActiveFeaturedPromotion()
+            ->with(['locality', 'images', 'amenities', 'premiumServiceOrders' => fn ($orders) => $orders
+                ->where('service_type', 'media')->where('payment_status', 'paid')->whereIn('status', ['published', 'completed'])->with('assets')])
             ->where('slug', $slug)
             ->firstOrFail();
 
-        $similar = Property::query()->publiclyVisible()
-            ->with(['locality', 'images'])
+        $similar = Property::query()->publiclyVisible()->withActiveFeaturedPromotion()
+            ->with(['locality', 'images', 'premiumServiceOrders' => fn ($orders) => $orders
+                ->where('service_type', 'media')->where('payment_status', 'paid')->whereIn('status', ['published', 'completed'])->with('assets')])
             ->whereKeyNot($property->id)
             ->where('listing_purpose', $property->listing_purpose)
             ->orderByRaw('locality_id = ? DESC', [$property->locality_id])

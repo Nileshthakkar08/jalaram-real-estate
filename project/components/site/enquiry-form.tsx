@@ -13,6 +13,7 @@ import { callLink, whatsappLink } from '@/lib/business';
 import { usePublicSettings } from '@/lib/settings-context';
 import { todayISO } from '@/lib/format';
 import type { LeadInterest } from '@/lib/types';
+import { BUSINESS } from '@/lib/business';
 
 interface EnquiryFormProps {
   propertyId?: number;
@@ -23,6 +24,7 @@ interface EnquiryFormProps {
   compact?: boolean;
   showInterest?: boolean;
   submitLabel?: string;
+  initialMessage?: string;
 }
 
 function utmParams(): Record<string, string> {
@@ -36,7 +38,7 @@ function utmParams(): Record<string, string> {
   return out;
 }
 
-/** All enquiries go to Jalaram's central lead system — never directly to the owner. */
+/** All enquiries go to AAPNU HOMES' central lead system — never directly to the owner. */
 export function EnquiryForm({
   propertyId,
   propertyTitle,
@@ -45,6 +47,7 @@ export function EnquiryForm({
   compact = false,
   showInterest = false,
   submitLabel,
+  initialMessage,
 }: EnquiryFormProps) {
   const uid = useId();
   const id = (name: string) => `${uid}-${name}`;
@@ -217,6 +220,7 @@ export function EnquiryForm({
           name="message"
           maxLength={2000}
           placeholder={propertyTitle ? `I'm interested in ${propertyTitle}. Please contact me.` : 'Tell us what you’re looking for…'}
+          defaultValue={initialMessage}
           rows={3}
         />
       </div>
@@ -224,7 +228,7 @@ export function EnquiryForm({
         <div className="flex items-start gap-2">
           <Checkbox id={id('consent')} checked={consent} onCheckedChange={(v) => setConsent(v === true)} aria-invalid={!!fieldErrors.consent_contact} />
           <Label htmlFor={id('consent')} className="text-xs font-normal leading-relaxed text-muted-foreground">
-            I agree to be contacted by Jalaram Real Estate about this enquiry, as described in the{' '}
+            I agree to be contacted by {BUSINESS.name} about this enquiry, as described in the{' '}
             <a href="/privacy-policy" className="underline" target="_blank">privacy policy</a>. *
           </Label>
         </div>
@@ -249,7 +253,7 @@ export function EnquiryForm({
         )}
       </Button>
       <p className="text-center text-xs text-muted-foreground">
-        Your details go to the Jalaram team, who coordinate with the owner and arrange visits.
+        Your details go to the {BUSINESS.name} team, who coordinate with the owner and arrange visits.
         {phoneHref && <> Or call <a href={phoneHref} className="font-medium text-primary">{settings.business_phone}</a>.</>}
       </p>
     </form>

@@ -58,6 +58,7 @@ class DealWorkflow
                 'created_by' => $actor->id,
                 'transaction_type' => $property->listing_purpose,
                 'status' => 'negotiation',
+                'workflow_stage' => 'negotiation_started',
                 'customer_name' => $data['customer_name'] ?? $lead->name,
                 'customer_phone' => $data['customer_phone'] ?? $lead->phone,
                 'asking_price' => $property->price,
@@ -83,6 +84,7 @@ class DealWorkflow
             $this->audit->log('deal.created', $deal, [], $deal->only([
                 'property_id', 'lead_id', 'transaction_type', 'asking_price', 'final_price', 'estimated_brokerage', 'brokerage_rule_id',
             ]));
+            $this->audit->log('deal.workflow_stage_changed', $deal, [], ['workflow_stage' => 'negotiation_started'], 'Deal opened from a selected property.');
 
             return $deal;
         });
@@ -163,9 +165,14 @@ class DealWorkflow
                 'agreement_date' => $status === 'agreement_pending' ? ($deal->agreement_date ?? today()) : $deal->agreement_date,
             ])->save();
 
+            if ($status === 'agreement_pending') {
+                $this->setWorkflowStage($deal, 'deal_confirmed', $actor, 'Deal confirmation recorded.');
+            }
+
             $lead = $deal->lead;
 
             if ($status === 'closed_won') {
+                $this->setWorkflowStage($deal, 'transaction_completed', $actor, 'Transaction marked completed.');
                 $property = $deal->property;
                 if ($property && $property->status !== 'closed') {
                     $old = $property->status;
@@ -174,6 +181,7 @@ class DealWorkflow
                 }
                 // Due dates/invoices now apply; refresh statuses (nothing is marked paid here).
                 $deal->agreements()->where('status', '!=', 'cancelled')->get()->each(fn ($a) => $this->ledger->recalculate($a));
+                $this->syncFinancialWorkflowStage($deal, $actor);
                 if ($lead && $lead->status !== 'won') {
                     $this->leads->markWon($lead, $actor, "Deal {$deal->reference_code} closed won.");
                 }
@@ -230,6 +238,10 @@ class DealWorkflow
             }
             $agreement->save();
             $this->ledger->recalculate($agreement);
+
+            if ($agreement->agreed_amount !== null) {
+                $this->setWorkflowStage($deal, 'brokerage_agreed', $actor, 'Brokerage agreement recorded.');
+            }
 
             $this->audit->log('brokerage.agreement_created', $agreement, [], $agreement->only([
                 'deal_id', 'party', 'estimated_amount', 'agreed_amount', 'is_override', 'due_date',
@@ -290,6 +302,7 @@ class DealWorkflow
 
             $agreement->save();
             $this->ledger->recalculate($agreement);
+            $this->syncFinancialWorkflowStage($agreement->deal, $actor);
             $this->audit->logChanges('brokerage.agreement_updated', $agreement, $original, $reason);
 
             return $agreement;
@@ -372,5 +385,69 @@ class DealWorkflow
         if ($errors) {
             throw ValidationException::withMessages($errors);
         }
+    }
+
+    /** Synchronize the workflow milestone from the current deal and ledger state. */
+    public function syncFinancialWorkflowStage(Deal $deal, User $actor): void
+    {
+        $deal->load('agreements');
+        if (in_array($deal->status, ['closed_lost', 'cancelled'], true)) {
+            return;
+        }
+
+        $hasAgreedAmount = $deal->agreements->contains(fn (BrokerageAgreement $agreement): bool => $agreement->status !== 'cancelled' && $agreement->agreed_amount !== null
+        );
+
+        if ($deal->status === 'closed_won') {
+            $hasReceivedPayment = $deal->agreements->contains(fn (BrokerageAgreement $agreement): bool => Money::toPaise($agreement->amount_received) - Money::toPaise($agreement->amount_refunded) > 0
+            );
+            $hasOutstanding = $deal->agreements->contains(fn (BrokerageAgreement $agreement): bool => $agreement->status !== 'cancelled' && Money::toPaise($agreement->outstanding_amount) > 0
+            );
+
+            if (! $hasReceivedPayment) {
+                $this->setWorkflowStage($deal, 'transaction_completed', $actor, 'Workflow milestone synchronized with brokerage ledger.', true);
+
+                return;
+            }
+
+            $this->setWorkflowStage($deal, 'transaction_completed', $actor, 'Transaction marked completed.');
+            $this->setWorkflowStage($deal, 'brokerage_payment_recorded', $actor, 'Brokerage receipt recorded.', true);
+            if (! $hasOutstanding) {
+                $this->setWorkflowStage($deal, 'deal_closed', $actor, 'Brokerage balance settled.');
+            }
+
+            return;
+        }
+
+        if ($hasAgreedAmount) {
+            $this->setWorkflowStage($deal, 'brokerage_agreed', $actor, 'Workflow milestone synchronized with brokerage agreement.', true);
+
+            return;
+        }
+
+        if ($deal->status === 'agreement_pending') {
+            $this->setWorkflowStage($deal, 'deal_confirmed', $actor, 'Workflow milestone synchronized with deal status.', true);
+
+            return;
+        }
+
+        $this->setWorkflowStage($deal, 'negotiation_started', $actor, 'Workflow milestone synchronized with deal terms.', true);
+    }
+
+    private function setWorkflowStage(Deal $deal, string $stage, User $actor, ?string $reason = null, bool $allowRegression = false): void
+    {
+        if ($deal->workflow_stage === $stage) {
+            return;
+        }
+
+        $currentIndex = array_search($deal->workflow_stage, Deal::WORKFLOW_STAGES, true);
+        $newIndex = array_search($stage, Deal::WORKFLOW_STAGES, true);
+        if (! $allowRegression && $currentIndex !== false && $newIndex !== false && $newIndex < $currentIndex) {
+            return;
+        }
+
+        $oldStage = $deal->workflow_stage;
+        $deal->forceFill(['workflow_stage' => $stage])->save();
+        $this->audit->log('deal.workflow_stage_changed', $deal, ['workflow_stage' => $oldStage], ['workflow_stage' => $stage], $reason);
     }
 }

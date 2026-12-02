@@ -9,8 +9,8 @@ import { listingPath } from '@/lib/listing-path';
 import { permanentRedirect } from 'next/navigation';
 
 export const metadata: Metadata = {
-  title: 'Rent Property in Ahmedabad',
-  description: 'Browse residential properties for rent in Ahmedabad. Filter by locality, property type, budget, furnishing, and BHK.',
+  title: 'Properties for Rent in Ahmedabad',
+  description: 'Explore rental homes across Ahmedabad with personal assistance from our local team.',
   alternates: { canonical: '/rent' },
 };
 
@@ -50,7 +50,7 @@ export default async function RentPage({ searchParams }: PageProps) {
           initial={{ query, result }}
           localities={localities ?? undefined}
           title="Properties for Rent in Ahmedabad"
-          subtitle="Find quality rental homes in your preferred locality and budget across Ahmedabad."
+          subtitle="Explore rental homes across Ahmedabad with personal assistance from our local team."
         />
       </Suspense>
     </PublicLayout>

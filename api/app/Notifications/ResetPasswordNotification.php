@@ -25,7 +25,8 @@ class ResetPasswordNotification extends Notification
         ]);
 
         return (new MailMessage)
-            ->subject('Reset your Jalaram Real Estate password')
+            ->from(config('mail.from.address'), config('branding.name'))
+            ->subject('Reset your '.config('branding.name').' password')
             ->line('We received a request to reset the password for your account.')
             ->action('Reset password', $url)
             ->line('This link expires in '.config('auth.passwords.users.expire').' minutes.')
