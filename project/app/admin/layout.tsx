@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import {
-  Building2, CalendarCheck, FileClock, Handshake, Inbox, LayoutDashboard, MapPin, Percent, PieChart, Settings, Sparkles, Users, Gem,
+  Building2, CalendarCheck, FileClock, Handshake, Inbox, LayoutDashboard, MapPin, Percent, PieChart, Settings, Sparkles, Users, Gem, Bell,
 } from 'lucide-react';
 import { DashboardShell, type NavItem } from '@/components/shared/dashboard-shell';
 import { useAuth } from '@/lib/auth-context';
@@ -17,7 +17,9 @@ const nav: NavItem[] = [
   { href: '/admin/deals', label: 'Deals', icon: Handshake, roles: ['admin'] },
   { href: '/admin/reports', label: 'Finance Reports', icon: PieChart, roles: ['admin'] },
   { href: '/admin/brokerage-rules', label: 'Brokerage Rules', icon: Percent, roles: ['admin'] },
-  { href: '/admin/premium-services', label: 'Owner Services', icon: Gem, roles: ['admin'] },
+  { href: '/admin/premium-service-requests', label: 'Service Enquiries', icon: Inbox, roles: ['admin'] },
+  { href: '/admin/premium-services', label: 'Service Catalogue & Orders', icon: Gem, roles: ['admin'] },
+  { href: '/admin/notifications', label: 'Notification Management', icon: Bell, roles: ['admin'] },
   { href: '/admin/users', label: 'Users & Roles', icon: Users, roles: ['admin'] },
   { href: '/admin/localities', label: 'Localities', icon: MapPin, roles: ['admin'] },
   { href: '/admin/amenities', label: 'Amenities', icon: Sparkles, roles: ['admin'] },

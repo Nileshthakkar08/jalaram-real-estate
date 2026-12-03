@@ -1,5 +1,6 @@
 import Link from 'next/link';
-import { Home, Phone, Mail, MapPin, Clock, Instagram, Facebook, MessageCircle, BadgeCheck } from 'lucide-react';
+import Image from 'next/image';
+import { Phone, Mail, MapPin, Clock, Instagram, Facebook, MessageCircle, BadgeCheck } from 'lucide-react';
 import { BUSINESS, callLink, whatsappLink } from '@/lib/business';
 import type { PublicSettings } from '@/lib/types';
 import type { Locality } from '@/lib/types';
@@ -37,16 +38,8 @@ export function Footer({ settings, localities = [] }: { settings: PublicSettings
         <div className="grid grid-cols-1 gap-10 md:grid-cols-2 lg:grid-cols-4 xl:grid-cols-5">
           {/* Brand */}
           <div className="space-y-4">
-            <Link href="/" className="flex items-center gap-2.5">
-              <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-accent">
-                <Home className="h-5 w-5 text-primary" strokeWidth={2.5} />
-              </div>
-              <div className="flex flex-col leading-none">
-                <span className="font-serif text-xl font-bold">{BUSINESS.name.split(' ')[0]}</span>
-                <span className="text-[10px] font-medium uppercase tracking-wider text-accent">
-                  {BUSINESS.name.split(' ').slice(1).join(' ')}
-                </span>
-              </div>
+            <Link href="/" className="inline-flex rounded-md bg-[#fcf9eb] p-1.5" aria-label="AAPNU HOMES home">
+              <Image src="/images/brand/aapnu-homes-logo.webp" alt="AAPNU HOMES — Your Property. Your Place." width={240} height={74} className="h-auto w-[190px]" />
             </Link>
             <p className="text-sm leading-relaxed text-primary-foreground/70">
               {BUSINESS.tagline} Your trusted property brokerage in {BUSINESS.area}.

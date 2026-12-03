@@ -3,16 +3,25 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\PublicPremiumServiceRequest;
 use App\Models\PremiumService;
 use App\Models\PremiumServiceAsset;
 use App\Models\PremiumServiceOrder;
+use App\Models\PremiumServiceRequest as ServiceEnquiry;
 use App\Models\Property;
+use App\Models\User;
+use App\Notifications\PremiumServiceRequestReceived;
 use App\Services\PropertyImageService;
+use Illuminate\Database\QueryException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
+use Throwable;
 
 class PremiumServiceController extends Controller
 {
@@ -29,6 +38,94 @@ class PremiumServiceController extends Controller
             'data' => PremiumService::query()->where('is_active', true)->orderBy('display_order')->orderBy('id')->get(),
             'configured_types' => PremiumService::query()->distinct()->pluck('service_type'),
         ]);
+    }
+
+    public function submitEnquiry(PublicPremiumServiceRequest $request): JsonResponse
+    {
+        $data = $request->validated();
+        $existing = ServiceEnquiry::query()->where('submission_token', $data['submission_token'])->first();
+        if ($existing) {
+            return response()->json([
+                'data' => ['request_number' => $existing->request_number, 'duplicate' => true],
+                'message' => 'Your service request has already been received.',
+            ]);
+        }
+
+        $serviceQuery = PremiumService::query()
+            ->where('service_type', $data['service_type'])
+            ->where('is_active', true);
+        if (! empty($data['premium_service_id'])) {
+            $serviceQuery->whereKey($data['premium_service_id']);
+        } else {
+            $serviceQuery->orderBy('display_order')->orderBy('id');
+        }
+        $service = $serviceQuery->firstOrFail();
+
+        try {
+            $serviceRequest = DB::transaction(function () use ($data, $service): ServiceEnquiry {
+                PremiumService::query()->whereKey($service->id)->where('is_active', true)->lockForUpdate()->firstOrFail();
+                $existingRequest = ServiceEnquiry::query()->where('submission_token', $data['submission_token'])->first();
+                if ($existingRequest) {
+                    return $existingRequest;
+                }
+
+                $digits = preg_replace('/\\D+/', '', $data['customer_phone']) ?? '';
+                $customerPhone = substr($digits, -10);
+
+                $serviceRequest = ServiceEnquiry::create([
+                    'request_number' => 'pending-'.Str::lower(Str::random(20)),
+                    'submission_token' => $data['submission_token'],
+                    'premium_service_id' => $service->id,
+                    'service_key_snapshot' => $service->key,
+                    'service_type_snapshot' => $service->service_type,
+                    'service_name_snapshot' => $service->name,
+                    'service_description_snapshot' => $service->description,
+                    'pricing_unit' => $service->pricing_unit,
+                    'customer_name' => $data['customer_name'],
+                    'customer_phone' => $customerPhone,
+                    'property_location' => $data['property_location'],
+                    'customer_message' => $data['customer_message'],
+                    'quoted_price' => $service->price,
+                    'status' => 'new_enquiry',
+                ]);
+                $serviceRequest->update([
+                    'request_number' => 'AAP-SRV-'.now()->format('Y').'-'.str_pad((string) $serviceRequest->id, 5, '0', STR_PAD_LEFT),
+                ]);
+                $serviceRequest->activities()->create([
+                    'activity_type' => 'request_created',
+                    'description' => 'Customer submitted a service enquiry.',
+                    'new_status' => 'new_enquiry',
+                ]);
+
+                return $serviceRequest->refresh();
+            });
+        } catch (QueryException $exception) {
+            $serviceRequest = ServiceEnquiry::query()->where('submission_token', $data['submission_token'])->first();
+            if (! $serviceRequest) {
+                throw $exception;
+            }
+        }
+
+        if (! $serviceRequest->wasRecentlyCreated) {
+            return response()->json([
+                'data' => ['request_number' => $serviceRequest->request_number, 'duplicate' => true],
+                'message' => 'Your service request has already been received.',
+            ]);
+        }
+
+        try {
+            Notification::send(User::query()->staff()->get(), new PremiumServiceRequestReceived($serviceRequest));
+        } catch (Throwable $exception) {
+            Log::warning('Premium service request notification failed.', [
+                'request_number' => $serviceRequest->request_number,
+                'exception' => $exception->getMessage(),
+            ]);
+        }
+
+        return response()->json([
+            'data' => ['request_number' => $serviceRequest->request_number, 'duplicate' => false],
+            'message' => 'Thank you for contacting AAPNU HOMES. Our team has received your service request and will contact you shortly.',
+        ], 201);
     }
 
     public function index(Request $request): JsonResponse

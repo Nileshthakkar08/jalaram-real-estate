@@ -28,6 +28,8 @@ export interface User {
   granted_permissions: Permission[];
   is_active: boolean;
   email_verified: boolean;
+  whatsapp_opt_in: boolean;
+  whatsapp_verified: boolean;
   last_login_at: string | null;
   created_at: string;
   properties_count?: number;
@@ -144,6 +146,9 @@ export interface ManagedProperty {
   owner_contact_email: string | null;
   status: ListingStatus;
   rejection_reason: string | null;
+  changes_requested_at?: string | null;
+  changes_requested_reason?: string | null;
+  suspension_reason?: string | null;
   is_featured: boolean;
   is_public: boolean;
   submitted_at: string | null;

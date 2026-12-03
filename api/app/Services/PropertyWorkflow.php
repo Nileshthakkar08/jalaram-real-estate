@@ -32,7 +32,7 @@ class PropertyWorkflow
     /** Edits to these states put the listing back into the review queue. */
     private const REREVIEW_ON_EDIT = ['published', 'unavailable', 'expired'];
 
-    public function __construct(private AuditLogger $audit, private ListingAutoReviewer $reviewer) {}
+    public function __construct(private AuditLogger $audit, private ListingAutoReviewer $reviewer, private PropertyNotificationOutbox $notifications) {}
 
     public function ownerCanEdit(Property $property): bool
     {
@@ -87,6 +87,8 @@ class PropertyWorkflow
         $property = $this->transition($property, 'pending', 'property.submitted', [
             'submitted_at' => now(),
             'rejection_reason' => null,
+            'changes_requested_at' => null,
+            'changes_requested_reason' => null,
         ]);
 
         return $this->autoReview($property);
@@ -155,9 +157,25 @@ class PropertyWorkflow
 
         return $this->transition($property, 'rejected', 'property.rejected', [
             'rejection_reason' => $reason,
+            'changes_requested_at' => null,
+            'changes_requested_reason' => null,
             'reviewed_at' => now(),
             'reviewed_by' => auth()->id(),
         ], $reason);
+    }
+
+    public function requestChanges(Property $property, string $reason): Property
+    {
+        if ($property->status !== 'pending') {
+            throw new InvalidTransitionException('Changes can only be requested while a listing is pending review.');
+        }
+        DB::transaction(function () use ($property, $reason) {
+            $property->forceFill(['reviewed_at' => now(), 'changes_requested_at' => now(), 'changes_requested_reason' => $reason])->save();
+            $this->audit->log('property.changes_requested', $property, [], [], $reason);
+            $this->notifications->record($property, 'property.changes_requested', $reason);
+        });
+
+        return $property;
     }
 
     public function moderatorSetStatus(Property $property, string $status, ?string $reason = null): Property
@@ -179,6 +197,7 @@ class PropertyWorkflow
         return $this->transition($property, $status, "property.{$status}", [
             'reviewed_at' => now(),
             'reviewed_by' => auth()->id(),
+            'suspension_reason' => $status === 'suspended' ? $reason : null,
         ], $reason);
     }
 
@@ -210,6 +229,9 @@ class PropertyWorkflow
             'reviewed_at' => now(),
             'reviewed_by' => $automatic ? $property->reviewed_by : auth()->id(),
             'rejection_reason' => null,
+            'changes_requested_at' => null,
+            'changes_requested_reason' => null,
+            'suspension_reason' => null,
             'review_flags' => null,
         ], $note);
 
@@ -227,6 +249,17 @@ class PropertyWorkflow
             $from = $property->status;
             $property->forceFill(['status' => $to] + $extra)->save();
             $this->audit->log($action, $property, ['status' => $from], ['status' => $to], $reason);
+
+            $event = match ($action) {
+                'property.submitted' => 'property.submitted',
+                'property.approved', 'property.auto_approved' => 'property.approved',
+                'property.rejected' => 'property.rejected',
+                'property.suspended' => 'property.suspended',
+                default => null,
+            };
+            if ($event) {
+                $this->notifications->record($property, $event, $reason);
+            }
 
             return $property;
         });

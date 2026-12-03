@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import Link from 'next/link';
-import { ArrowRight, Home, ShieldCheck } from 'lucide-react';
+import Image from 'next/image';
+import { ArrowRight, ShieldCheck } from 'lucide-react';
 import { BUSINESS } from '@/lib/business';
 
 export function AuthCard({ title, subtitle, children, footer }: { title: string; subtitle?: ReactNode; children: ReactNode; footer?: ReactNode }) {
@@ -9,9 +10,8 @@ export function AuthCard({ title, subtitle, children, footer }: { title: string;
       <div className="w-full max-w-5xl">
         <div className="auth-card grid overflow-hidden rounded-2xl border border-border bg-card shadow-[0_22px_70px_rgba(23,35,31,.10)] md:grid-cols-[.82fr_1.18fr]">
           <aside className="auth-intro flex flex-col justify-between bg-primary p-7 text-primary-foreground sm:p-10">
-            <Link href="/" className="flex items-center gap-2.5">
-              <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-accent"><Home className="h-5 w-5 text-primary" strokeWidth={2.5} /></div>
-              <span className="font-serif text-lg font-bold">{BUSINESS.name}</span>
+            <Link href="/" className="inline-flex rounded-md bg-[#fcf9eb] p-1.5" aria-label="AAPNU HOMES home">
+              <Image src="/images/brand/aapnu-homes-logo.webp" alt="AAPNU HOMES — Your Property. Your Place." width={240} height={74} className="h-auto w-[190px]" />
             </Link>
             <div className="py-8 md:py-14">
               <span className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[.16em] text-accent"><ShieldCheck className="h-4 w-4" /> Secure account access</span>

@@ -111,6 +111,14 @@ class AdminPropertyController extends Controller
         return new OwnerPropertyResource($this->workflow->reject($property, $data['reason'])->load(['locality', 'images', 'owner']));
     }
 
+    public function requestChanges(Request $request, Property $property): OwnerPropertyResource
+    {
+        $this->authorize('moderate', $property);
+        $data = $request->validate(['reason' => ['required', 'string', 'min:5', 'max:5000']]);
+
+        return new OwnerPropertyResource($this->workflow->requestChanges($property, $data['reason'])->load(['locality', 'images', 'owner']));
+    }
+
     public function status(Request $request, Property $property): OwnerPropertyResource
     {
         $this->authorize('moderate', $property);

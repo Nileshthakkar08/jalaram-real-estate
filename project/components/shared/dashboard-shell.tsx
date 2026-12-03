@@ -1,16 +1,16 @@
 'use client';
 
 import Link from 'next/link';
+import Image from 'next/image';
 import { usePathname } from 'next/navigation';
 import { useState, type ReactNode } from 'react';
-import { Home, LogOut, Menu, ExternalLink, ChevronRight, type LucideIcon } from 'lucide-react';
+import { LogOut, Menu, ExternalLink, ChevronRight, type LucideIcon } from 'lucide-react';
 import { useAuth } from '@/lib/auth-context';
 import { AuthGuard } from '@/components/site/auth-guard';
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import type { Permission, UserRole } from '@/lib/types';
-import { BUSINESS } from '@/lib/business';
 
 export interface NavItem {
   href: string;
@@ -70,13 +70,9 @@ function ShellInner({ title, nav, children, headerExtra }: Omit<DashboardShellPr
   );
 
   const Brand = () => (
-    <Link href="/" className="flex items-center gap-2.5">
-      <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary">
-        <Home className="h-5 w-5 text-accent" strokeWidth={2.5} />
-      </div>
-      <div className="flex flex-col leading-none">
-        <span className="font-serif text-lg font-bold text-primary">{BUSINESS.name}</span>
-        <span className="text-[10px] font-medium uppercase tracking-wider text-accent">{title}</span>
+    <Link href="/" className="flex items-center" aria-label="AAPNU HOMES home">
+      <div className="rounded-md bg-[#fcf9eb] p-1">
+        <Image src="/images/brand/aapnu-homes-logo.webp" alt="AAPNU HOMES — Your Property. Your Place." width={210} height={64} className="h-auto w-[158px]" />
       </div>
     </Link>
   );

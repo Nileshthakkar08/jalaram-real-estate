@@ -77,6 +77,14 @@ class AdminController extends Controller
             'settings.listing_validity_days' => ['nullable', 'integer', 'between:0,730'],
             'settings.auto_approve_listings' => ['nullable', Rule::in(ListingAutoReviewer::MODES)],
             'settings.lead_notification_email' => ['nullable', 'email', 'max:160'],
+            'settings.notification_admin_emails' => ['nullable', 'string', 'max:1000', function ($attribute, $value, $fail) {
+                foreach (array_filter(array_map('trim', explode(',', (string) $value))) as $email) {
+                    if (! filter_var($email, FILTER_VALIDATE_EMAIL)) { $fail('Enter comma-separated valid email addresses.'); break; }
+                }
+            }],
+            'settings.notification_admin_whatsapp_recipients' => ['nullable', 'string', 'max:1000', 'regex:/^[0-9+,()\s-]*$/'],
+            'settings.notification_email_enabled' => ['nullable', 'boolean'],
+            'settings.notification_whatsapp_enabled' => ['nullable', 'boolean'],
         ], ['settings.business_whatsapp.regex' => 'Enter the WhatsApp number as digits with country code, e.g. 919800000000.']);
 
         $old = Setting::query()->pluck('value', 'key');

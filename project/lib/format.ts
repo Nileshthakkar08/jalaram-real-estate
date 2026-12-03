@@ -29,7 +29,11 @@ export function formatPriceShort(price: number | string): string {
 }
 
 /** Card/list price: compact for sale, monthly for rent. */
-export function listingPrice(price: number | string, purpose: string): string {
+export function listingPrice(price: number | string | null | undefined, purpose: string): string {
+  const amount = Number(price);
+  if (price === null || price === undefined || price === '' || !Number.isFinite(amount) || amount <= 0) {
+    return 'Price on request';
+  }
   return purpose === 'rent' ? `${formatPriceShort(price)}/mo` : formatPriceShort(price);
 }
 

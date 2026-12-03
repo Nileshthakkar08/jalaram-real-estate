@@ -101,11 +101,19 @@ class AuthController extends Controller
             'name' => ['required', 'string', 'min:2', 'max:120'],
             'phone' => ['required', 'string', 'regex:/^\+?[0-9\s\-()]{10,20}$/'],
             'email' => ['required', 'email:rfc', 'max:160', Rule::unique('users', 'email')->ignore($user->id)],
+            'whatsapp_opt_in' => ['sometimes', 'boolean'],
         ]);
 
         $original = $user->getAttributes();
         $user->fill(['name' => strip_tags($data['name']), 'phone' => $data['phone'], 'email' => Str::lower($data['email'])]);
         $emailChanged = $user->isDirty('email');
+        $phoneChanged = $user->isDirty('phone');
+        if ($phoneChanged) {
+            $user->whatsapp_verified_at = null;
+            $user->whatsapp_opt_in = false;
+        } elseif (array_key_exists('whatsapp_opt_in', $data)) {
+            $user->whatsapp_opt_in = (bool) $data['whatsapp_opt_in'];
+        }
         if ($emailChanged) {
             $user->email_verified_at = null;
         }

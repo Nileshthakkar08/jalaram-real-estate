@@ -25,7 +25,7 @@ class AppServiceProvider extends ServiceProvider
         // Public enquiry forms. Mobile networks put many phones behind one IP, so the IP limits are
         // generous and the tight limit is per phone number (which also stops repeat spam).
         RateLimiter::for('enquiries', function (Request $request) {
-            $phone = preg_replace('/\D/', '', (string) $request->input('phone'));
+            $phone = preg_replace('/\D/', '', (string) ($request->input('phone') ?? $request->input('customer_phone')));
 
             return array_filter([
                 Limit::perMinute(10)->by('enq-min:'.$request->ip()),

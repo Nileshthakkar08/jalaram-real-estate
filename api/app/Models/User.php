@@ -46,6 +46,8 @@ class User extends Authenticatable implements MustVerifyEmail
             'password' => 'hashed',
             'permissions' => 'array',
             'is_active' => 'boolean',
+            'whatsapp_opt_in' => 'boolean',
+            'whatsapp_verified_at' => 'datetime',
         ];
     }
 
@@ -96,6 +98,11 @@ class User extends Authenticatable implements MustVerifyEmail
     public function assignedLeads(): HasMany
     {
         return $this->hasMany(Lead::class, 'assigned_to');
+    }
+
+    public function notificationPreferences(): HasMany
+    {
+        return $this->hasMany(NotificationPreference::class);
     }
 
     public function sendPasswordResetNotification($token): void

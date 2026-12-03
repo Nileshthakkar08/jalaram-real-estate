@@ -64,6 +64,11 @@ export default function AdminPropertyPage() {
                   )}
                   {p.status === 'pending' && (
                     <>
+                      <ActionDialog trigger={<Button variant="outline">Request changes</Button>} title="Request changes from owner"
+                        description="Send the owner the exact corrections needed. The listing remains pending review." confirmLabel="Send request"
+                        onConfirm={async (fd) => run(() => api.post(`/admin/properties/${id}/request-changes`, { reason: fd.get('reason') }), 'Changes requested from owner')}>
+                        <Textarea name="reason" required minLength={5} placeholder="List the specific corrections needed" />
+                      </ActionDialog>
                       <ActionDialog trigger={<Button variant="outline" className="gap-2 text-destructive"><XCircle className="h-4 w-4" /> Reject</Button>} title="Reject listing"
                         description="The owner will see this reason and can fix the listing and resubmit." confirmLabel="Reject" destructive
                         onConfirm={async (fd) => run(() => api.post(`/admin/properties/${id}/reject`, { reason: fd.get('reason') }), 'Listing rejected')}>

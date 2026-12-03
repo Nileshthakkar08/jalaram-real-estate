@@ -1,16 +1,16 @@
 'use client';
 
 import Link from 'next/link';
+import Image from 'next/image';
 import { usePathname } from 'next/navigation';
 import { useState } from 'react';
-import { Menu, X, Phone, Home, LogIn, UserPlus, LayoutDashboard, LogOut, ChevronDown } from 'lucide-react';
+import { Menu, X, Phone, LogIn, UserPlus, LayoutDashboard, LogOut, ChevronDown } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useAuth } from '@/lib/auth-context';
 import { callLink } from '@/lib/business';
 import { homeFor } from '@/lib/auth-context';
 import { usePublicSettings } from '@/lib/settings-context';
 import { Button } from '@/components/ui/button';
-import { BUSINESS } from '@/lib/business';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -23,6 +23,7 @@ const navLinks = [
   { href: '/buy', label: 'Buy' },
   { href: '/rent', label: 'Rent' },
   { href: '/sell-property', label: 'Sell' },
+  { href: '/#services', label: 'Services' },
   { href: '/about', label: 'About' },
   { href: '/contact', label: 'Contact' },
 ];
@@ -44,18 +45,8 @@ export function Navbar() {
     <header className="sticky top-0 z-50 w-full border-b border-border/60 bg-card/90 backdrop-blur-md">
       <div className="container-mw container-px flex h-16 items-center justify-between lg:h-20">
         {/* Logo */}
-        <Link href="/" className="flex items-center gap-2.5" onClick={() => setMobileOpen(false)}>
-          <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary lg:h-10 lg:w-10">
-            <Home className="h-5 w-5 text-accent lg:h-6 lg:w-6" strokeWidth={2.5} />
-          </div>
-          <div className="flex flex-col leading-none">
-            <span className="font-serif text-lg font-bold text-primary lg:text-xl">
-              {BUSINESS.name.split(' ')[0]}
-            </span>
-            <span className="text-[10px] font-medium uppercase tracking-wider text-accent lg:text-xs">
-              {BUSINESS.name.split(' ').slice(1).join(' ')}
-            </span>
-          </div>
+        <Link href="/" className="flex shrink-0 items-center" onClick={() => setMobileOpen(false)} aria-label="AAPNU HOMES home">
+          <Image src="/images/brand/aapnu-homes-logo.webp" alt="AAPNU HOMES — Your Property. Your Place." width={210} height={64} priority className="h-auto w-[142px] sm:w-[160px] lg:w-[178px]" />
         </Link>
 
         {/* Desktop Nav */}
@@ -66,7 +57,7 @@ export function Navbar() {
               href={link.href}
               className={cn(
                 'relative px-2.5 py-2 text-sm font-medium transition-colors hover:text-primary xl:px-3.5',
-                isActive(link.href) ? 'text-primary' : 'text-muted-foreground'
+              isActive(link.href) ? 'text-primary' : 'text-muted-foreground'
               )}
             >
               {link.label}

@@ -43,12 +43,18 @@ export const metadata: Metadata = {
     type: 'website',
     locale: 'en_IN',
     siteName: BUSINESS.name,
+    images: [{ url: '/images/brand/aapnu-homes-logo.webp', alt: 'AAPNU HOMES — Your Property. Your Place.' }],
   },
   twitter: {
     card: 'summary_large_image',
     title: BUSINESS.name,
     description:
       `${BUSINESS.tagline} Managed real estate services in Ahmedabad.`,
+    images: ['/images/brand/aapnu-homes-logo.webp'],
+  },
+  icons: {
+    icon: '/icon-192.png',
+    apple: '/icon-192.png',
   },
 };
 

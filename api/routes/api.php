@@ -2,11 +2,14 @@
 
 use App\Http\Controllers\Api\Admin\AdminController;
 use App\Http\Controllers\Api\Admin\AdminPropertyController;
+use App\Http\Controllers\Api\Admin\NotificationManagementController;
 use App\Http\Controllers\Api\Admin\BrokerageRuleController;
 use App\Http\Controllers\Api\Admin\CatalogAdminController;
 use App\Http\Controllers\Api\Admin\PremiumServiceAdminController;
+use App\Http\Controllers\Api\Admin\PremiumServiceRequestAdminController;
 use App\Http\Controllers\Api\Admin\UserController;
 use App\Http\Controllers\Api\AuthController;
+use App\Http\Controllers\Api\WhatsAppWebhookController;
 use App\Http\Controllers\Api\Owner\OwnerPropertyController;
 use App\Http\Controllers\Api\Owner\PropertyImageController;
 use App\Http\Controllers\Api\Owner\PropertyVideoController;
@@ -28,6 +31,8 @@ use App\Http\Controllers\Api\Team\TeamPropertyController;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('v1')->group(function () {
+    Route::get('webhooks/whatsapp', [WhatsAppWebhookController::class, 'verify'])->middleware('throttle:30,1');
+    Route::post('webhooks/whatsapp', [WhatsAppWebhookController::class, 'receive'])->middleware('throttle:60,1');
     // ---------- Public ----------
     Route::get('settings/public', [CatalogController::class, 'settings']);
     Route::get('localities', [CatalogController::class, 'localities']);
@@ -47,6 +52,7 @@ Route::prefix('v1')->group(function () {
     Route::middleware('throttle:enquiries')->group(function () {
         Route::post('enquiries', [EnquiryController::class, 'store']);
         Route::post('site-visit-requests', [EnquiryController::class, 'siteVisit']);
+        Route::post('premium-service-requests', [PremiumServiceController::class, 'submitEnquiry']);
     });
 
     // ---------- Authentication ----------
@@ -152,6 +158,7 @@ Route::prefix('v1')->group(function () {
         Route::put('properties/{property}', [AdminPropertyController::class, 'update']);
         Route::post('properties/{property}/approve', [AdminPropertyController::class, 'approve']);
         Route::post('properties/{property}/reject', [AdminPropertyController::class, 'reject']);
+        Route::post('properties/{property}/request-changes', [AdminPropertyController::class, 'requestChanges']);
         Route::post('properties/{property}/status', [AdminPropertyController::class, 'status']);
         Route::post('properties/{property}/feature', [AdminPropertyController::class, 'feature']);
         Route::post('properties/{property}/images', [PropertyImageController::class, 'store'])->middleware('throttle:uploads');
@@ -163,6 +170,17 @@ Route::prefix('v1')->group(function () {
 
     // ---------- Admin only ----------
     Route::prefix('admin')->middleware(['auth:sanctum', 'role:admin'])->group(function () {
+        Route::get('notification-management', [NotificationManagementController::class, 'index']);
+        Route::post('notification-management/{notificationLog}/retry', [NotificationManagementController::class, 'retry']);
+        Route::get('premium-service-requests', [PremiumServiceRequestAdminController::class, 'index']);
+        Route::get('premium-service-requests/{serviceRequest}', [PremiumServiceRequestAdminController::class, 'show']);
+        Route::patch('premium-service-requests/{serviceRequest}/status', [PremiumServiceRequestAdminController::class, 'updateStatus']);
+        Route::patch('premium-service-requests/{serviceRequest}/assign', [PremiumServiceRequestAdminController::class, 'assign']);
+        Route::patch('premium-service-requests/{serviceRequest}/details', [PremiumServiceRequestAdminController::class, 'updateDetails']);
+        Route::post('premium-service-requests/{serviceRequest}/activities', [PremiumServiceRequestAdminController::class, 'addActivity']);
+        Route::post('premium-service-requests/{serviceRequest}/payments', [PremiumServiceRequestAdminController::class, 'recordPayment']);
+        Route::get('premium-service-requests/{serviceRequest}/payments', [PremiumServiceRequestAdminController::class, 'payments']);
+        Route::get('premium-service-requests/{serviceRequest}/payments/{payment}/receipt', [PremiumServiceRequestAdminController::class, 'downloadReceipt']);
         Route::get('premium-services', [PremiumServiceAdminController::class, 'catalog']);
         Route::post('premium-services', [PremiumServiceAdminController::class, 'storeService']);
         Route::put('premium-services/{premiumService}', [PremiumServiceAdminController::class, 'updateService']);

@@ -24,6 +24,10 @@ class Setting extends Model
         'listing_validity_days' => false,
         'auto_approve_listings' => false,
         'lead_notification_email' => false,
+        'notification_admin_emails' => false,
+        'notification_admin_whatsapp_recipients' => false,
+        'notification_email_enabled' => false,
+        'notification_whatsapp_enabled' => false,
     ];
 
     public static function get(string $key, ?string $default = null): ?string

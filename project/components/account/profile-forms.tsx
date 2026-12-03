@@ -36,7 +36,7 @@ export function ProfileSettings() {
     setSavingProfile(true);
     profile.setErrors({});
     try {
-      await api.put('/auth/profile', { name: fd.get('name'), phone: fd.get('phone'), email: fd.get('email') });
+      await api.put('/auth/profile', { name: fd.get('name'), phone: fd.get('phone'), email: fd.get('email'), whatsapp_opt_in: fd.get('whatsapp_opt_in') === 'on' });
       await refresh();
       toast({ title: 'Profile updated' });
     } catch (err) {
@@ -97,6 +97,12 @@ export function ProfileSettings() {
           <Field label="Phone" htmlFor="phone" error={profile.errors.phone}>
             <Input id="phone" name="phone" type="tel" defaultValue={user.phone ?? ''} required />
           </Field>
+          {user.role === 'owner' && (
+            <label className="flex items-start gap-2 rounded-lg border border-border p-3 text-sm">
+              <input type="checkbox" name="whatsapp_opt_in" defaultChecked={user.whatsapp_opt_in} className="mt-1" />
+              <span>Allow WhatsApp updates about my property submissions and listing status. Messages require a verified phone number. You can opt out here at any time.</span>
+            </label>
+          )}
           <div className="flex justify-end">
             <Button type="submit" disabled={savingProfile} className="gap-2">
               {savingProfile && <Loader2 className="h-4 w-4 animate-spin" />} Save details

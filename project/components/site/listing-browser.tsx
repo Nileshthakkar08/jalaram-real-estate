@@ -4,7 +4,7 @@ import { useState, useEffect, useMemo, useRef } from 'react';
 import { useSearchParams, useRouter, usePathname } from 'next/navigation';
 import { PropertyCard } from '@/components/site/property-card';
 import { Pager } from '@/components/shared/pager';
-import { Loader2, Search, SlidersHorizontal, X, AlertTriangle, RefreshCw, ChevronRight, ArrowRight, Sparkles } from 'lucide-react';
+import { Search, SlidersHorizontal, X, AlertTriangle, RefreshCw, ChevronRight, ArrowRight } from 'lucide-react';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -17,7 +17,6 @@ import { PROPERTY_TYPES, FURNISHING_TYPES, formatPriceShort } from '@/lib/format
 import { listingApiQuery, type ListingScope } from '@/lib/listing-query';
 import { listingHeading, listingPath, type PathFilters } from '@/lib/listing-path';
 import { Checkbox } from '@/components/ui/checkbox';
-import { BUSINESS } from '@/lib/business';
 
 interface ListingBrowserProps {
   /** `all` = sale and rent together (/properties); filters then stay ?query parameters. */
@@ -158,6 +157,7 @@ export function ListingBrowser({ listingType, title, subtitle, fixedLocality, lo
     featuredOnly ? { label: 'Featured only', clear: () => updateFilter('featured', '') } : null,
     q ? { label: `Search: ${q}`, clear: () => updateFilter('q', '') } : null,
   ].filter((filter): filter is { label: string; clear: () => void } => filter !== null);
+  const activeFilterCount = activeFilters.length;
 
   const localityName = localities.find((item) => item.slug === locality)?.name;
   const pageTitle = titleAs === 'h2'
@@ -290,14 +290,14 @@ export function ListingBrowser({ listingType, title, subtitle, fixedLocality, lo
 
       <section className="listing-search-surface" aria-label="Search properties">
         <div className="listing-desktop-filters">
-          <FilterContent prefix="desktop" />
+          {FilterContent({ prefix: 'desktop' })}
         </div>
         <div className="listing-mobile-tools">
           <Sheet open={filterSheetOpen} onOpenChange={setFilterSheetOpen}>
             <SheetTrigger asChild>
-              <Button variant="outline" className="listing-mobile-filter-trigger gap-2">
+              <Button variant="outline" className="listing-mobile-filter-trigger gap-2" aria-label={`Open property filters${activeFilterCount ? `, ${activeFilterCount} active` : ''}`}>
                 <SlidersHorizontal className="h-4 w-4" /> Filters
-                {hasFilters && <span className="ml-1 h-2 w-2 rounded-full bg-accent" />}
+                {activeFilterCount > 0 && <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1.5 text-[11px] font-semibold text-primary-foreground">{activeFilterCount}</span>}
               </Button>
             </SheetTrigger>
             <SheetContent side="bottom" className="listing-filter-sheet max-h-[88dvh] overflow-y-auto">
@@ -305,7 +305,7 @@ export function ListingBrowser({ listingType, title, subtitle, fixedLocality, lo
                 <SheetTitle>Search and filter properties</SheetTitle>
               </SheetHeader>
               <div className="mt-5">
-                <FilterContent prefix="mobile" />
+                {FilterContent({ prefix: 'mobile' })}
               </div>
             </SheetContent>
           </Sheet>
@@ -316,6 +316,7 @@ export function ListingBrowser({ listingType, title, subtitle, fixedLocality, lo
         <div className="listing-results-toolbar">
           <div>
             <span className="listing-results-label">Available properties</span>
+            {activeFilterCount > 0 && <span className="listing-applied-count">{activeFilterCount} {activeFilterCount === 1 ? 'filter' : 'filters'} applied</span>}
             <span className="listing-results-count" aria-live="polite">
               {loading ? 'Searching…' : `${count.toLocaleString('en-IN')} ${count === 1 ? 'property' : 'properties'} found`}
             </span>
@@ -343,14 +344,23 @@ export function ListingBrowser({ listingType, title, subtitle, fixedLocality, lo
         </div>}
 
         {loading ? (
-          <div className="flex min-h-[400px] items-center justify-center" role="status" aria-label="Loading properties">
-            <Loader2 className="h-8 w-8 animate-spin text-accent" />
+          <div className="listing-results-grid grid gap-5 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4" role="status" aria-label="Loading properties" aria-busy="true">
+            {Array.from({ length: 8 }, (_, index) => <article key={index} className="listing-card-skeleton overflow-hidden rounded-xl border border-border bg-card">
+              <div className="aspect-[4/3] animate-pulse bg-[#e8ece7] motion-reduce:animate-none" />
+              <div className="space-y-3 p-4 sm:p-[18px]">
+                <div className="h-6 w-2/5 animate-pulse rounded bg-[#e8ece7] motion-reduce:animate-none" />
+                <div className="h-4 w-4/5 animate-pulse rounded bg-[#eef0eb] motion-reduce:animate-none" />
+                <div className="h-4 w-3/5 animate-pulse rounded bg-[#eef0eb] motion-reduce:animate-none" />
+                <div className="mt-5 h-10 animate-pulse rounded bg-[#eef0eb] motion-reduce:animate-none" />
+                <div className="h-12 animate-pulse rounded bg-[#e8ece7] motion-reduce:animate-none" />
+              </div>
+            </article>)}
           </div>
         ) : error ? (
           <div className="flex min-h-[300px] flex-col items-center justify-center border border-dashed border-destructive/40 bg-card p-6 text-center" role="alert">
             <AlertTriangle className="h-10 w-10 text-destructive/70" />
             <h3 className="mt-4 font-serif text-lg font-semibold">We couldn&apos;t load properties</h3>
-            <p className="mt-1 text-sm text-muted-foreground">{error}</p>
+            <p className="mt-1 max-w-md text-sm text-muted-foreground">Property listings are temporarily unavailable. Please try again in a moment.</p>
             <Button variant="outline" onClick={() => setReloadKey((k) => k + 1)} className="mt-4 gap-2">
               <RefreshCw className="h-4 w-4" /> Try again
             </Button>
@@ -359,7 +369,7 @@ export function ListingBrowser({ listingType, title, subtitle, fixedLocality, lo
           <div className="listing-empty-state">
             <div className="listing-empty-icon"><Search aria-hidden="true" className="h-7 w-7" /></div>
             <h3>No properties found</h3>
-            <p>Our team can help you find a suitable property. Share what you&apos;re looking for and {BUSINESS.name} will get in touch.</p>
+            <p>Try another locality or remove a filter. If you still need help, our team can search with you.</p>
             <Button asChild className="listing-empty-cta"><Link href="/requirement">Share Your Requirement <ArrowRight className="h-4 w-4" /></Link></Button>
             {hasFilters && <button type="button" onClick={clearFilters} className="listing-clear-link">Clear all filters</button>}
           </div>

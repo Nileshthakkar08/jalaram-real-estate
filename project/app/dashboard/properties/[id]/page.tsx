@@ -111,6 +111,12 @@ export default function OwnerPropertyDetailPage() {
               {p.status === 'rejected' && p.rejection_reason && (
                 <p className="mt-2 rounded-lg bg-red-50 p-3 text-red-900"><strong>Reason:</strong> {p.rejection_reason}</p>
               )}
+              {p.changes_requested_reason && (
+                <p className="mt-2 rounded-lg bg-amber-50 p-3 text-amber-950"><strong>Changes requested{p.changes_requested_at ? ` · ${formatDate(p.changes_requested_at)}` : ''}:</strong> {p.changes_requested_reason}</p>
+              )}
+              {p.status === 'suspended' && p.suspension_reason && (
+                <p className="mt-2 rounded-lg bg-amber-50 p-3 text-amber-950"><strong>Suspension reason:</strong> {p.suspension_reason}</p>
+              )}
               {p.is_public && (
                 <Link href={`/property/${p.slug}`} target="_blank" className="mt-2 inline-flex items-center gap-1 font-medium text-primary hover:underline">
                   View on website <ExternalLink className="h-3.5 w-3.5" />

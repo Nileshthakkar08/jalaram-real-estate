@@ -25,6 +25,10 @@ const META: Record<string, { label: string; hint?: string; type?: string; option
   rera_registration: { label: 'RERA registration number', hint: 'Only enter a registration you actually hold.' },
   listing_validity_days: { label: 'Listing validity (days)', type: 'number', hint: 'Published listings expire after this many days. 0 = never.' },
   lead_notification_email: { label: 'Lead notification email', type: 'email', hint: 'Internal only.' },
+  notification_admin_emails: { label: 'Property notification email recipients', hint: 'Internal only. Separate multiple recipients with commas.' },
+  notification_admin_whatsapp_recipients: { label: 'Property notification WhatsApp recipients', hint: 'Internal only. Separate country-code numbers with commas, e.g. 919800000000.' },
+  notification_email_enabled: { label: 'Admin property email alerts', options: [{ value: '1', label: 'Enabled' }, { value: '0', label: 'Disabled' }] },
+  notification_whatsapp_enabled: { label: 'Property WhatsApp alerts', options: [{ value: '1', label: 'Enabled' }, { value: '0', label: 'Disabled' }] },
   auto_approve_listings: {
     label: 'Automatic listing approval',
     hint: 'Checks photos, description, price, contact details in the text, new areas and duplicates. Listings with any problem always wait for your team.',
@@ -71,7 +75,7 @@ export default function SettingsPage() {
                   {settings.filter((s) => s.is_public === group.pub).map((s) => (
                     <Field key={s.key} label={META[s.key]?.label ?? s.key} htmlFor={`s-${s.key}`} hint={META[s.key]?.hint} error={errors[s.key]}>
                       {META[s.key]?.options ? (
-                        <select id={`s-${s.key}`} name={s.key} className={selectClass} defaultValue={s.value ?? META[s.key].options![0].value}>
+                        <select id={`s-${s.key}`} name={s.key} className={selectClass} defaultValue={s.value ?? (s.key === 'notification_whatsapp_enabled' ? '0' : META[s.key].options![0].value)}>
                           {META[s.key].options!.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
                         </select>
                       ) : (

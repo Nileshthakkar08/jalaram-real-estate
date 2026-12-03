@@ -48,7 +48,7 @@ class Property extends Model
     protected $fillable = [
         ...self::OWNER_EDITABLE,
         'owner_id', 'reference_code', 'slug', 'status', 'rejection_reason', 'moderation_note', 'is_featured',
-        'submitted_at', 'published_at', 'expires_at', 'reviewed_at', 'reviewed_by',
+        'submitted_at', 'published_at', 'expires_at', 'reviewed_at', 'reviewed_by', 'changes_requested_at', 'changes_requested_reason', 'suspension_reason',
     ];
 
     protected $casts = [
@@ -70,6 +70,7 @@ class Property extends Model
         'published_at' => 'datetime',
         'expires_at' => 'datetime',
         'reviewed_at' => 'datetime',
+        'changes_requested_at' => 'datetime',
     ];
 
     protected static function booted(): void
