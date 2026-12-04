@@ -32,6 +32,8 @@ interface ListingBrowserProps {
   titleAs?: 'h1' | 'h2';
   /** Area / BHK / type taken from a clean search URL (/3-bhk-flats-for-rent-in-shilaj-ahmedabad). */
   pathFilters?: PathFilters;
+  /** Keep every result on the active feature promotion page. */
+  fixedFeatured?: boolean;
 }
 
 /** These filters live in the URL path; everything else stays a ?query parameter. */
@@ -41,7 +43,7 @@ function isListingPurpose(value: string | undefined): value is 'sale' | 'rent' {
   return value === 'sale' || value === 'rent';
 }
 
-export function ListingBrowser({ listingType, title, subtitle, fixedLocality, localities: initialLocalities, initial, titleAs = 'h1', pathFilters }: ListingBrowserProps) {
+export function ListingBrowser({ listingType, title, subtitle, fixedLocality, localities: initialLocalities, initial, titleAs = 'h1', pathFilters, fixedFeatured = false }: ListingBrowserProps) {
   const searchParams = useSearchParams();
   const router = useRouter();
   const pathname = usePathname();
@@ -57,7 +59,7 @@ export function ListingBrowser({ listingType, title, subtitle, fixedLocality, lo
   const minPrice = searchParams.get('min_price') ?? '';
   const maxPrice = searchParams.get('max_price') ?? '';
   const furnishing = searchParams.get('furnishing') ?? '';
-  const featuredOnly = searchParams.get('featured') === '1';
+  const featuredOnly = fixedFeatured || searchParams.get('featured') === '1';
   const q = searchParams.get('q') ?? '';
   const requestedSort = searchParams.get('sort') ?? 'newest';
   const sort = ['newest', 'price_asc', 'price_desc', 'area_desc'].includes(requestedSort) ? requestedSort : 'newest';
@@ -77,8 +79,12 @@ export function ListingBrowser({ listingType, title, subtitle, fixedLocality, lo
   const fixedBhk = pathFilters?.bhk;
   const fixedType = pathFilters?.type;
   const query = useMemo(
-    () => listingApiQuery(listingType, searchParams, { locality: fixedLocalityValue, bhk: fixedBhk, type: fixedType }),
-    [listingType, searchParams, fixedLocalityValue, fixedBhk, fixedType]
+    () => {
+      const params = new URLSearchParams(searchParams.toString());
+      if (fixedFeatured) params.set('featured', '1');
+      return listingApiQuery(listingType, params, { locality: fixedLocalityValue, bhk: fixedBhk, type: fixedType });
+    },
+    [listingType, searchParams, fixedLocalityValue, fixedBhk, fixedType, fixedFeatured]
   );
   // Skip the first browser fetch when the server already rendered this exact query.
   const skipFetch = useRef(!!initial?.result && initial.query === query);
@@ -130,6 +136,10 @@ export function ListingBrowser({ listingType, title, subtitle, fixedLocality, lo
   const applyDraft = () => updateFilters({ min_price: draft.min_price, max_price: draft.max_price, q: draft.q.trim() });
 
   const clearFilters = () => {
+    if (fixedFeatured) {
+      router.push('/featured');
+      return;
+    }
     // Area pages keep their area; search pages go back to /buy or /rent.
     router.push(fixedLocality ? pathname : listingType === 'all' ? '/properties' : listingPath(listingType, {}));
   };
@@ -154,7 +164,7 @@ export function ListingBrowser({ listingType, title, subtitle, fixedLocality, lo
       label: FURNISHING_TYPES.find((item) => item.value === furnishing)?.label ?? furnishing,
       clear: () => updateFilter('furnishing', ''),
     } : null,
-    featuredOnly ? { label: 'Featured only', clear: () => updateFilter('featured', '') } : null,
+    featuredOnly && !fixedFeatured ? { label: 'Featured only', clear: () => updateFilter('featured', '') } : null,
     q ? { label: `Search: ${q}`, clear: () => updateFilter('q', '') } : null,
   ].filter((filter): filter is { label: string; clear: () => void } => filter !== null);
   const activeFilterCount = activeFilters.length;
@@ -253,10 +263,10 @@ export function ListingBrowser({ listingType, title, subtitle, fixedLocality, lo
                 </SelectContent>
               </Select>
             </div>
-            <label className="listing-featured-toggle">
+            {!fixedFeatured && <label className="listing-featured-toggle">
               <Checkbox checked={featuredOnly} onCheckedChange={(checked) => updateFilter('featured', checked ? '1' : '')} />
               <span>Featured properties only</span>
-            </label>
+            </label>}
             {(draft.min_price || draft.max_price) && <p className="listing-budget-hint">
               {draft.min_price ? formatPriceShort(draft.min_price) : 'Any'} – {draft.max_price ? formatPriceShort(draft.max_price) : 'Any'}
               {listingType === 'rent' ? ' per month' : ''}
@@ -273,30 +283,34 @@ export function ListingBrowser({ listingType, title, subtitle, fixedLocality, lo
   );
 
   return (
-    <div className="listing-experience container-mw container-px py-8 sm:py-10 lg:py-12">
-      {titleAs === 'h1' && <nav aria-label="Breadcrumb" className="listing-breadcrumbs">
+    <div className={`listing-experience container-mw container-px py-8 sm:py-10 lg:py-12${fixedFeatured ? ' featured-listing-experience' : ''}`}>
+      {titleAs === 'h1' && !fixedFeatured && <nav aria-label="Breadcrumb" className="listing-breadcrumbs">
         <Link href="/">Home</Link>
         <ChevronRight aria-hidden="true" className="h-3.5 w-3.5" />
         <span aria-current="page">{listingType === 'all' ? 'All Properties' : listingType === 'sale' ? 'Buy Properties' : 'Rent Properties'}</span>
       </nav>}
-      <div className="listing-page-heading">
+      {fixedFeatured ? <h1 className="sr-only">Featured properties in Ahmedabad</h1> : <div className="listing-page-heading">
         {titleAs === 'h1' ? (
           <h1 className="listing-page-title">{pageTitle}</h1>
         ) : (
           <h2 className="listing-page-title">{pageTitle}</h2>
         )}
         <p className="mt-2 text-muted-foreground">{subtitle}</p>
-      </div>
+      </div>}
 
       <section className="listing-search-surface" aria-label="Search properties">
         <div className="listing-desktop-filters">
           {FilterContent({ prefix: 'desktop' })}
         </div>
         <div className="listing-mobile-tools">
+          <form className="listing-mobile-search" role="search" onSubmit={(event) => { event.preventDefault(); updateFilter('q', draft.q.trim()); }}>
+            <Search aria-hidden="true" className="h-4 w-4" />
+            <Input aria-label="Search neighborhood, address, or building" placeholder="Neighborhood, address, or building" value={draft.q} onChange={(event) => setDraft({ ...draft, q: event.target.value })} />
+          </form>
           <Sheet open={filterSheetOpen} onOpenChange={setFilterSheetOpen}>
             <SheetTrigger asChild>
-              <Button variant="outline" className="listing-mobile-filter-trigger gap-2" aria-label={`Open property filters${activeFilterCount ? `, ${activeFilterCount} active` : ''}`}>
-                <SlidersHorizontal className="h-4 w-4" /> Filters
+              <Button variant="outline" className="listing-mobile-filter-trigger" aria-label={`Open property filters${activeFilterCount ? `, ${activeFilterCount} active` : ''}`}>
+                <SlidersHorizontal className="h-5 w-5" />
                 {activeFilterCount > 0 && <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1.5 text-[11px] font-semibold text-primary-foreground">{activeFilterCount}</span>}
               </Button>
             </SheetTrigger>
@@ -311,6 +325,14 @@ export function ListingBrowser({ listingType, title, subtitle, fixedLocality, lo
           </Sheet>
         </div>
       </section>
+
+      <div className="listing-mobile-chip-row lg:hidden" aria-label="Quick property filters">
+        <button type="button" className="listing-quick-chip listing-quick-chip-primary" onClick={() => setFilterSheetOpen(true)}><SlidersHorizontal className="h-4 w-4" /> Filters{activeFilterCount > 0 ? ` · ${activeFilterCount}` : ''}</button>
+        <button type="button" className="listing-quick-chip" onClick={() => setFilterSheetOpen(true)}>Budget</button>
+        {!fixedLocality && <button type="button" className="listing-quick-chip" onClick={() => setFilterSheetOpen(true)}>Locality</button>}
+        {[1, 2, 3, 4].map((n) => <button key={n} type="button" aria-pressed={bhk === String(n)} className={`listing-quick-chip ${bhk === String(n) ? 'is-selected' : ''}`} onClick={() => updateFilter('bhk', bhk === String(n) ? '' : String(n))}>{n}+ BHK</button>)}
+        {PROPERTY_TYPES.slice(0, 4).map((item) => <button key={item.value} type="button" aria-pressed={propertyType === item.value} className={`listing-quick-chip ${propertyType === item.value ? 'is-selected' : ''}`} onClick={() => updateFilter('type', propertyType === item.value ? '' : item.value)}>{item.label}</button>)}
+      </div>
 
       <section className="listing-results-section" aria-label="Property results">
         <div className="listing-results-toolbar">

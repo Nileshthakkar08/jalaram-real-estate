@@ -16,7 +16,7 @@ export function FloatingActions() {
   if (!phoneHref && !whatsappHref) return null;
 
   return (
-    <div className="fixed bottom-4 right-4 z-50 flex flex-col items-end gap-3 lg:bottom-6 lg:right-6">
+    <div className="site-floating-actions fixed bottom-4 right-4 z-50 flex flex-col items-end gap-3 lg:bottom-6 lg:right-6">
       {open && (
         <div className="flex flex-col items-end gap-2 animate-fade-in-up">
           {phoneHref && (

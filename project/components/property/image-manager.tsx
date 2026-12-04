@@ -28,6 +28,7 @@ export function ImageManager({ basePath, images, onChange, disabled }: ImageMana
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
+  const [failedImages, setFailedImages] = useState<Record<number, boolean>>({});
   const remaining = MAX_IMAGES - images.length;
 
   const upload = async (files: FileList | null) => {
@@ -139,7 +140,7 @@ export function ImageManager({ basePath, images, onChange, disabled }: ImageMana
           {images.map((img, i) => (
             <li key={img.id} className="overflow-hidden rounded-xl border border-border bg-card">
               <div className="relative aspect-[4/3] bg-muted">
-                <Image src={img.url} alt={img.alt || `Photo ${i + 1}`} fill sizes="33vw" className="object-cover" />
+                <Image src={failedImages[img.id] ? '/images/property-image-fallback.svg' : img.url} alt={failedImages[img.id] ? 'Property photo preview unavailable' : img.alt || `Photo ${i + 1}`} fill sizes="(max-width: 640px) 100vw, 33vw" className="max-w-full object-contain" onError={() => setFailedImages((current) => ({ ...current, [img.id]: true }))} />
                 {i === 0 && <span className="absolute left-2 top-2 rounded-full bg-accent px-2 py-0.5 text-xs font-medium text-accent-foreground">Cover</span>}
               </div>
               <div className="flex items-center justify-between gap-1 p-2">

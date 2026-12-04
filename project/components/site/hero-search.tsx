@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import {
   Search,
@@ -19,6 +19,8 @@ import {
 import { cn } from '@/lib/utils';
 import { listingPath } from '@/lib/listing-path';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Input } from '@/components/ui/input';
 
 type SearchPurpose = 'sale' | 'rent';
 
@@ -29,6 +31,11 @@ export function HeroSearch({
 }) {
   const router = useRouter();
   const [purpose, setPurpose] = useState<SearchPurpose>('sale');
+  const [locality, setLocality] = useState('');
+  const [localitySearch, setLocalitySearch] = useState('');
+  const [localityDialogOpen, setLocalityDialogOpen] = useState(false);
+  const selectedLocality = localities.find((item) => item.slug === locality)?.name;
+  const matchingLocalities = useMemo(() => localities.filter((item) => item.name.toLowerCase().includes(localitySearch.trim().toLowerCase())), [localities, localitySearch]);
 
   const budgets =
     purpose === 'rent' ? RENT_BUDGETS : SALE_BUDGETS;
@@ -123,7 +130,9 @@ export function HeroSearch({
             LOCATION
           </label>
 
-          <Select name="locality" defaultValue="">
+          <input type="hidden" name="locality" value={locality} />
+          <div className="hidden sm:block">
+          <Select value={locality} onValueChange={setLocality}>
             <SelectTrigger id="hero-locality" className="home-search-select-trigger" aria-label="Choose locality">
               <SelectValue placeholder="Any locality" />
             </SelectTrigger>
@@ -131,6 +140,21 @@ export function HeroSearch({
               {localities.map((locality) => <SelectItem key={locality.id} value={locality.slug} className="home-search-select-item">{locality.name}</SelectItem>)}
             </SelectContent>
           </Select>
+          </div>
+          <button type="button" className="home-search-mobile-locality sm:hidden" aria-label="Search localities" onClick={() => setLocalityDialogOpen(true)}>
+            <span>{selectedLocality || 'Any locality'}</span><MapPin aria-hidden="true" />
+          </button>
+          <Dialog open={localityDialogOpen} onOpenChange={setLocalityDialogOpen}>
+            <DialogContent className="locality-search-dialog">
+              <DialogHeader><DialogTitle>Choose your area</DialogTitle></DialogHeader>
+              <Input autoFocus value={localitySearch} onChange={(event) => setLocalitySearch(event.target.value)} placeholder="Search Ahmedabad localities" aria-label="Search localities" />
+              <div className="locality-search-options" role="listbox" aria-label="Available localities">
+                <button type="button" role="option" aria-selected={!locality} onClick={() => { setLocality(''); setLocalityDialogOpen(false); }}>Any locality</button>
+                {matchingLocalities.map((item) => <button type="button" role="option" aria-selected={locality === item.slug} key={item.id} onClick={() => { setLocality(item.slug); setLocalitySearch(''); setLocalityDialogOpen(false); }}>{item.name}</button>)}
+                {matchingLocalities.length === 0 && <p>No available localities match that search.</p>}
+              </div>
+            </DialogContent>
+          </Dialog>
 
           <span className="home-search-field-hint">
             Choose your preferred area

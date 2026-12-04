@@ -162,8 +162,8 @@ export default async function PropertyDetailPage({ params }: PageProps) {
       <div className="property-detail-gallery container-mw container-px py-5 lg:py-8">
         <PropertyGallery images={images} title={property.title} />
       </div>
-      <div className="property-mobile-enquiry container-mw container-px lg:hidden">
-        <Link href="#request-visit" className="inline-flex min-h-12 w-full items-center justify-center rounded-lg bg-primary px-5 text-sm font-semibold text-primary-foreground shadow-sm">Enquire or book a visit <ChevronRight className="ml-2 h-4 w-4" /></Link>
+      <div className="property-mobile-enquiry lg:hidden">
+        <Link href="#request-visit" className="inline-flex min-h-[54px] w-full items-center justify-center rounded-lg bg-primary px-5 text-sm font-semibold text-primary-foreground shadow-sm">Request Site Visit <ChevronRight className="ml-2 h-4 w-4" /></Link>
       </div>
 
       {/* Main content */}
@@ -351,14 +351,14 @@ export default async function PropertyDetailPage({ params }: PageProps) {
 
         {/* Similar properties */}
         {similar.length > 0 && (
-          <div className="mt-16">
-            <h2 className="font-serif text-2xl font-bold">Similar Properties</h2>
-            <div className="mt-6 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+          <section className="property-similar-section listing-experience mt-12 sm:mt-16" aria-labelledby="similar-properties-title">
+            <h2 id="similar-properties-title" className="font-serif text-2xl font-bold">Similar Properties</h2>
+            <div className="listing-results-grid mt-5 grid gap-6 sm:mt-6 sm:grid-cols-2 lg:grid-cols-3">
               {similar.map((p) => (
-                <PropertyCard key={p.id} property={p} />
+                <PropertyCard key={p.id} property={p} className="listing-property-card" />
               ))}
             </div>
-          </div>
+          </section>
         )}
       </div>
     </PublicLayout>

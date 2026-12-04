@@ -5,6 +5,9 @@ import { PushPrompt } from '@/components/site/push-prompt';
 import { SettingsProvider } from '@/lib/settings-context';
 import { serverApi } from '@/lib/server-api';
 import type { Locality } from '@/lib/types';
+import { MobileAppNavigation } from '@/components/site/mobile-app-navigation';
+import { PwaBootstrap } from '@/components/site/pwa-bootstrap';
+import { PwaInstallPrompt } from '@/components/site/pwa-install-prompt';
 
 export async function PublicLayout({ children }: { children: React.ReactNode }) {
   const [settings, localities] = await Promise.all([
@@ -14,11 +17,16 @@ export async function PublicLayout({ children }: { children: React.ReactNode }) 
 
   return (
     <SettingsProvider value={settings}>
-      <Navbar />
-      <main id="main" className="min-h-screen">{children}</main>
-      <Footer settings={settings} localities={localities} />
-      <FloatingActions />
-      <PushPrompt />
+      <div className="public-site-shell">
+        <Navbar />
+        <PwaBootstrap />
+        <main id="main" className="min-h-screen">{children}</main>
+        <Footer settings={settings} localities={localities} />
+        <FloatingActions />
+        <PushPrompt />
+        <MobileAppNavigation />
+        <PwaInstallPrompt />
+      </div>
     </SettingsProvider>
   );
 }

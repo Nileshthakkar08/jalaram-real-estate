@@ -1,13 +1,11 @@
-import { existsSync } from 'node:fs';
-import { join } from 'node:path';
 import { PublicLayout } from '@/components/site/public-layout';
-import { FeaturedPropertyCarousel } from '@/components/site/featured-property-carousel';
-import { PremiumServicesSection } from '@/components/site/premium-services-section';
 import { EnquiryForm } from '@/components/site/enquiry-form';
 import { BUSINESS, businessJsonLd, publicSiteUrl } from '@/lib/business';
 import { serverApi } from '@/lib/server-api';
 import { AnimatedPropertyHero } from '@/components/site/animated-property-hero';
 import { ScrollReveal } from '@/components/site/scroll-reveal';
+import { MobileHomeExplore } from '@/components/site/mobile-home-explore';
+import { listingApiQuery } from '@/lib/listing-query';
 import {
   ArrowRight,
   CalendarDays,
@@ -17,7 +15,6 @@ import {
   KeyRound,
   MapPin,
   MessageCircle,
-  ShieldCheck,
 } from 'lucide-react';
 import Link from 'next/link';
 import Image from 'next/image';
@@ -32,15 +29,16 @@ export const metadata: Metadata = {
 };
 
 async function getHomepageData() {
-  const [featured, localities, settings, premiumServices] = await Promise.all([
-    serverApi.maybe(serverApi.properties('?featured=1&per_page=1')),
+  const exploreQuery = listingApiQuery('all', new URLSearchParams());
+  const [explore, localities, settings] = await Promise.all([
+    serverApi.maybe(serverApi.properties(`?${exploreQuery}`)),
     serverApi.maybe(serverApi.localities()),
     serverApi.settings(),
-    serverApi.maybe(serverApi.premiumServices()),
   ]);
 
   return {
-    featured: featured?.data ?? [],
+    explore,
+    exploreQuery,
     localities: [...(localities ?? [])]
       .filter(
         (locality) =>
@@ -54,7 +52,6 @@ async function getHomepageData() {
       .slice(0, 6),
     allLocalities: localities ?? [],
     settings,
-    premiumServices,
   };
 }
 
@@ -115,16 +112,12 @@ const benefits = [
 ];
 
 export default async function HomePage() {
-  const propertyTourVideoAvailable = existsSync(
-    join(process.cwd(), 'public', 'videos', 'property-tour.mp4')
-  );
-  console.log('Property tour video available:', propertyTourVideoAvailable);
   const {
-    featured,
+    explore,
+    exploreQuery,
     localities,
     allLocalities,
     settings,
-    premiumServices,
   } = await getHomepageData();
 
   return (
@@ -138,39 +131,10 @@ export default async function HomePage() {
         }}
       />
 
+      <MobileHomeExplore initial={explore ?? null} initialQuery={exploreQuery} localities={allLocalities} />
+
+      <div className="desktop-home-content">
     <AnimatedPropertyHero localities={allLocalities} />
-
-      {/* PREMIUM SERVICES — immediately after hero */}
-      <ScrollReveal variant="up" delay={100}>
-      <PremiumServicesSection
-        catalog={premiumServices}
-        propertyTourVideoAvailable={propertyTourVideoAvailable}
-      />
-      </ScrollReveal>
-
-      {/* SINGLE FEATURED PROPERTY */}
-<ScrollReveal variant="up" delay={100}>
-      <section className="home-section home-featured-section container-mw container-px">
-        <div className="home-section-head">
-          <div>
-            <span className="home-kicker">SELECTED BY OUR TEAM</span>
-            <h2>Property worth a closer look.</h2>
-            <p>
-              One selected home. Personal assistance from enquiry to site visit.
-            </p>
-          </div>
-
-          <Link href="/buy" className="home-text-link">
-            Explore all properties
-            <ArrowRight className="h-4 w-4" />
-          </Link>
-        </div>
-
-        <FeaturedPropertyCarousel properties={featured} />
-      </section>
-      </ScrollReveal>
-
-
 
       {/* LOCALITIES */}
       {localities.length > 0 && (
@@ -390,6 +354,7 @@ export default async function HomePage() {
         </div>
       </section>
       </ScrollReveal>
+      </div>
     </PublicLayout>
   );
 }

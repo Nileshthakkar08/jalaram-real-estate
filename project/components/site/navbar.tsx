@@ -3,8 +3,8 @@
 import Link from 'next/link';
 import Image from 'next/image';
 import { usePathname } from 'next/navigation';
-import { useState } from 'react';
-import { Menu, X, Phone, LogIn, UserPlus, LayoutDashboard, LogOut, ChevronDown } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { Phone, LogIn, UserPlus, LayoutDashboard, LogOut, ChevronDown, MapPin, UserRound } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useAuth } from '@/lib/auth-context';
 import { callLink } from '@/lib/business';
@@ -30,24 +30,39 @@ const navLinks = [
 
 export function Navbar() {
   const pathname = usePathname();
-  const [mobileOpen, setMobileOpen] = useState(false);
-  const { user, signOut } = useAuth();
+  const { user, loading: authLoading, signOut } = useAuth();
+  const [clientReady, setClientReady] = useState(false);
   const settings = usePublicSettings();
   const phoneHref = callLink(settings);
 
-  const isActive = (href: string) =>
-    pathname === href || pathname.startsWith(href + '/');
+  useEffect(() => setClientReady(true), []);
 
-  const dashboardLink = homeFor(user);
-  const profileLink = user?.role === 'owner' ? '/dashboard/profile' : '/team/profile';
+  // Auth can resolve before a selectively-hydrated Navbar is attached. Keep the server
+  // and first browser render identical, then reveal the correct account actions after mount.
+  const visibleUser = clientReady && !authLoading ? user : null;
+
+  const isActive = (href: string) =>
+    clientReady && (pathname === href || pathname.startsWith(href + '/'));
+
+  const dashboardLink = homeFor(visibleUser);
+  const profileLink = visibleUser?.role === 'owner' ? '/dashboard/profile' : '/team/profile';
 
   return (
     <header className="sticky top-0 z-50 w-full border-b border-border/60 bg-card/90 backdrop-blur-md">
-      <div className="container-mw container-px flex h-16 items-center justify-between lg:h-20">
+      <div className="container-mw container-px flex h-14 items-center justify-between gap-2 lg:h-20">
         {/* Logo */}
-        <Link href="/" className="flex shrink-0 items-center" onClick={() => setMobileOpen(false)} aria-label="AAPNU HOMES home">
-          <Image src="/images/brand/aapnu-homes-logo.webp" alt="AAPNU HOMES — Your Property. Your Place." width={210} height={64} priority className="h-auto w-[142px] sm:w-[160px] lg:w-[178px]" />
+        <Link href="/" className="flex shrink-0 items-center" aria-label="AAPNU HOMES home">
+          <Image src="/images/brand/aapnu-homes-logo.webp" alt="AAPNU HOMES — Your Property. Your Place." width={210} height={64} priority className="h-auto w-[108px] sm:w-[142px] lg:w-[178px]" />
         </Link>
+
+        <div className="flex items-center gap-1 lg:hidden">
+          <Link href="/buy" className="inline-flex min-h-10 items-center gap-1 rounded-full px-2 text-xs font-semibold text-primary" aria-label="Explore homes in Ahmedabad">
+            <MapPin className="h-4 w-4 text-accent" /> Ahmedabad
+          </Link>
+          <Link href="/account" className="inline-flex h-10 w-10 items-center justify-center rounded-full text-primary" aria-label={visibleUser ? 'Open your account' : 'Sign in or open your account'}>
+            <UserRound className="h-5 w-5" />
+          </Link>
+        </div>
 
         {/* Desktop Nav */}
         <nav className="hidden items-center gap-0 lg:flex">
@@ -79,20 +94,20 @@ export function Navbar() {
               {settings.business_phone}
             </a>
           )}
-          {user ? (
+          {visibleUser ? (
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button variant="outline" size="sm" className="gap-2" aria-label="Account menu">
                   <span className="flex h-6 w-6 items-center justify-center rounded-full bg-primary text-xs font-semibold text-primary-foreground">
-                    {user.name.charAt(0).toUpperCase()}
+                    {visibleUser.name.charAt(0).toUpperCase()}
                   </span>
                   <ChevronDown className="h-3.5 w-3.5" />
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-48">
                 <div className="px-2 py-1.5">
-                  <p className="text-sm font-medium">{user.name}</p>
-                  <p className="text-xs text-muted-foreground">{user.email}</p>
+                  <p className="text-sm font-medium">{visibleUser.name}</p>
+                  <p className="text-xs text-muted-foreground">{visibleUser.email}</p>
                 </div>
                 <DropdownMenuSeparator />
                 <DropdownMenuItem asChild>
@@ -103,6 +118,11 @@ export function Navbar() {
                 <DropdownMenuItem asChild>
                   <Link href={profileLink} className="flex items-center gap-2">
                     <UserPlus className="h-4 w-4" /> Profile
+                  </Link>
+                </DropdownMenuItem>
+                <DropdownMenuItem asChild>
+                  <Link href="/saved" className="flex items-center gap-2">
+                    <UserRound className="h-4 w-4" /> Saved homes
                   </Link>
                 </DropdownMenuItem>
                 <DropdownMenuSeparator />
@@ -123,74 +143,7 @@ export function Navbar() {
           )}
         </div>
 
-        {/* Mobile menu button */}
-        <button
-          className="flex h-10 w-10 items-center justify-center rounded-lg text-primary lg:hidden"
-          onClick={() => setMobileOpen(!mobileOpen)}
-          aria-label="Toggle menu"
-          aria-expanded={mobileOpen}
-        >
-          {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
-        </button>
       </div>
-
-      {/* Mobile menu */}
-      {mobileOpen && (
-        <div className="border-t border-border bg-card lg:hidden">
-          <nav className="container-mw container-px flex flex-col py-4">
-            {navLinks.map((link) => (
-              <Link
-                key={link.href}
-                href={link.href}
-                onClick={() => setMobileOpen(false)}
-                className={cn(
-                  'rounded-lg px-4 py-3 text-base font-medium transition-colors',
-                  isActive(link.href)
-                    ? 'bg-primary/5 text-primary'
-                    : 'text-foreground hover:bg-muted'
-                )}
-              >
-                {link.label}
-              </Link>
-            ))}
-            <div className="my-3 h-px bg-border" />
-            {phoneHref && (
-              <a
-                href={phoneHref}
-                className="flex items-center gap-2 px-4 py-3 text-base font-medium text-primary"
-              >
-                <Phone className="h-4 w-4 text-accent" /> {settings.business_phone}
-              </a>
-            )}
-            {user ? (
-              <>
-                <Link
-                  href={dashboardLink}
-                  onClick={() => setMobileOpen(false)}
-                  className="flex items-center gap-2 rounded-lg bg-primary px-4 py-3 text-base font-medium text-primary-foreground"
-                >
-                  <LayoutDashboard className="h-4 w-4" /> Dashboard
-                </Link>
-                <button
-                  onClick={() => { signOut(); setMobileOpen(false); }}
-                  className="flex items-center gap-2 px-4 py-3 text-base font-medium text-destructive"
-                >
-                  <LogOut className="h-4 w-4" /> Sign Out
-                </button>
-              </>
-            ) : (
-              <div className="flex gap-2 px-4">
-                <Button asChild variant="outline" className="flex-1">
-                  <Link href="/login" onClick={() => setMobileOpen(false)}>Sign In</Link>
-                </Button>
-                <Button asChild className="flex-1 bg-primary">
-                  <Link href="/list-property" onClick={() => setMobileOpen(false)}>List Property</Link>
-                </Button>
-              </div>
-            )}
-          </nav>
-        </div>
-      )}
     </header>
   );
 }

@@ -4,7 +4,7 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { usePathname } from 'next/navigation';
 import { useState, type ReactNode } from 'react';
-import { LogOut, Menu, ExternalLink, ChevronRight, type LucideIcon } from 'lucide-react';
+import { LogOut, Menu, ExternalLink, ChevronRight, MoreHorizontal, type LucideIcon } from 'lucide-react';
 import { useAuth } from '@/lib/auth-context';
 import { AuthGuard } from '@/components/site/auth-guard';
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
@@ -48,6 +48,16 @@ function ShellInner({ title, nav, children, headerExtra }: Omit<DashboardShellPr
     ? pathname === item.href || (item.href === '/dashboard/properties' && pathname.startsWith('/dashboard/properties/') && !pathname.startsWith('/dashboard/properties/new'))
     : pathname === item.href || pathname.startsWith(item.href + '/');
   const currentItem = [...items].reverse().find(isActive);
+  const mobilePrimary = user?.role === 'owner'
+    ? ['Overview', 'My Listings', 'Add Listing', 'Owner Services', 'Profile']
+        .map((label) => items.find((item) => item.label === label))
+        .filter((item): item is NavItem => !!item)
+    : [
+        items.find((item) => item.exact && (item.href === '/team' || item.href === '/admin')),
+        items.find((item) => item.label === 'Listing Review') ?? items.find((item) => item.label === 'Properties') ?? items.find((item) => item.label === 'Leads'),
+        items.find((item) => item.label === 'Leads'),
+        items.find((item) => item.label === 'Site Visits'),
+      ].filter((item, index, all): item is NavItem => !!item && all.indexOf(item) === index).slice(0, 4);
 
   const NavLinks = () => (
     <nav className="flex flex-col gap-1" aria-label={`${title} navigation`}>
@@ -147,8 +157,17 @@ function ShellInner({ title, nav, children, headerExtra }: Omit<DashboardShellPr
             </div>
           </div>
         </header>
-        <main id="dashboard-main" className="workspace-main mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8 lg:py-9">{children}</main>
+        <main id="dashboard-main" className="workspace-main mx-auto min-w-0 w-full max-w-7xl px-4 py-6 sm:px-6 lg:px-8 lg:py-9">{children}</main>
       </div>
+      <nav className="workspace-mobile-bottom-nav lg:hidden" aria-label="Workspace navigation">
+        {mobilePrimary.map((item) => (
+          <Link key={item.href} href={item.href} aria-current={isActive(item) ? 'page' : undefined} className={cn('workspace-mobile-nav-item', isActive(item) && 'is-active')}>
+            <item.icon aria-hidden="true" />
+            <span>{item.label === 'My Listings' ? 'Listings' : item.label === 'Owner Services' ? 'Services' : item.label}</span>
+          </Link>
+        ))}
+        {user?.role !== 'owner' && <button type="button" className="workspace-mobile-nav-item" onClick={() => setOpen(true)} aria-label="Open all workspace sections"><MoreHorizontal aria-hidden="true" /><span>More</span></button>}
+      </nav>
     </div>
   );
 }

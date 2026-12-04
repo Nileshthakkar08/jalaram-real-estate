@@ -2,13 +2,14 @@
 
 import Link from 'next/link';
 import Image from 'next/image';
-import { useState, type MouseEvent } from 'react';
-import { MapPin, Maximize, BedDouble, Bath, Share2, Video, ArrowRight } from 'lucide-react';
+import { useEffect, useState, type MouseEvent } from 'react';
+import { MapPin, Maximize, BedDouble, Bath, Share2, Video, ArrowRight, Heart } from 'lucide-react';
 import { formatAreaShort, formatDate, listingPrice, propertyTypeLabel } from '@/lib/format';
 import type { PublicProperty } from '@/lib/types';
 import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
 import { toast } from '@/hooks/use-toast';
+import { readSavedPropertySlugs, writeSavedPropertySlugs } from '@/lib/saved-properties';
 
 interface PropertyCardProps {
   property: PublicProperty;
@@ -20,6 +21,7 @@ const FALLBACK_IMAGE = '/images/property-image-fallback.svg';
 export function PropertyCard({ property, className }: PropertyCardProps) {
   const source = property.cover_image?.url || FALLBACK_IMAGE;
   const [failedSource, setFailedSource] = useState<string | null>(null);
+  const [saved, setSaved] = useState(false);
   const imageUrl = failedSource === source ? FALLBACK_IMAGE : source;
   const hasBedroomCount = typeof property.bedrooms === 'number' && property.bedrooms > 0;
   const hasBathroomCount = typeof property.bathrooms === 'number' && property.bathrooms > 0;
@@ -27,6 +29,25 @@ export function PropertyCard({ property, className }: PropertyCardProps) {
   const locality = property.locality?.name;
   const location = [locality, 'Ahmedabad'].filter(Boolean).join(', ');
   const propertyHref = `/property/${property.slug}`;
+
+  useEffect(() => {
+    setSaved(readSavedPropertySlugs().includes(property.slug));
+  }, [property.slug]);
+
+  const toggleSaved = (event: MouseEvent<HTMLButtonElement>) => {
+    event.preventDefault();
+    event.stopPropagation();
+    const slugs = readSavedPropertySlugs();
+    const nextSaved = !slugs.includes(property.slug);
+    const next = nextSaved ? [...slugs, property.slug] : slugs.filter((slug) => slug !== property.slug);
+    if (!writeSavedPropertySlugs(next)) {
+      toast({ title: 'Could not save property', description: 'Your browser storage is unavailable. Please check your privacy settings and try again.' });
+      return;
+    }
+    setSaved(nextSaved);
+    window.dispatchEvent(new Event('aapnu-saved-changed'));
+    toast({ title: nextSaved ? 'Property saved' : 'Removed from saved', description: nextSaved ? 'You can find it in your saved homes.' : 'This property was removed from your shortlist.' });
+  };
 
   const share = async (event: MouseEvent<HTMLButtonElement>) => {
     event.preventDefault();
@@ -74,6 +95,15 @@ export function PropertyCard({ property, className }: PropertyCardProps) {
 
         <button
           type="button"
+          onClick={toggleSaved}
+          className="absolute right-14 top-3 z-10 flex h-10 w-10 items-center justify-center rounded-full border border-white/70 bg-white/95 text-primary shadow-sm transition-colors hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+          aria-label={`${saved ? 'Remove' : 'Save'} ${property.title}`}
+          aria-pressed={saved}
+        >
+          <Heart className={`h-4 w-4 ${saved ? 'fill-current text-rose-600' : ''}`} aria-hidden="true" />
+        </button>
+        <button
+          type="button"
           onClick={share}
           className="absolute right-3 top-3 z-10 flex h-10 w-10 items-center justify-center rounded-full border border-white/70 bg-white/95 text-primary shadow-sm transition-colors hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
           aria-label={`Share ${property.title}`}
@@ -115,7 +145,7 @@ export function PropertyCard({ property, className }: PropertyCardProps) {
       </div>
 
       <div className="property-card-actions mt-auto px-4 pb-4 sm:px-[18px] sm:pb-[18px]">
-        <Link href={`${propertyHref}#request-visit`} className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-md bg-primary px-4 text-sm font-semibold text-primary-foreground transition-colors hover:bg-[#064a34] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2">
+        <Link href={`${propertyHref}#request-visit`} className="inline-flex min-h-[54px] w-full items-center justify-center gap-2 rounded-md bg-primary px-4 text-sm font-semibold text-primary-foreground transition-colors hover:bg-[#064a34] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2">
           Request Site Visit <ArrowRight className="h-4 w-4" aria-hidden="true" />
         </Link>
       </div>

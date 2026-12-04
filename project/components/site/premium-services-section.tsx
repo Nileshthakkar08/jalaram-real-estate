@@ -174,6 +174,20 @@ export function PremiumServicesSection({
   const serviceGridRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
+    const requested = new URLSearchParams(window.location.search).get('service');
+    if (!requested) return;
+    const item = catalog?.data.find((candidate) => candidate.service_type === requested || candidate.key === requested);
+    const fallback = services.find((candidate) => candidate.type === (item?.service_type ?? requested));
+    if (!fallback) return;
+    setSelectedService({
+      id: item?.id ?? null,
+      type: fallback.type,
+      name: item?.name || fallback.title,
+      description: item?.description || fallback.description,
+    });
+  }, [catalog]);
+
+  useEffect(() => {
     if (!selectedService) return;
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     enquiryFormRef.current?.scrollIntoView({
@@ -228,41 +242,34 @@ export function PremiumServicesSection({
     submissionTokenRef.current = null;
   }
 
-  const activeByType = new Map<ServiceType, CatalogItem>();
-
-  for (const item of catalog?.data ?? []) {
-    if (!activeByType.has(item.service_type)) {
-      activeByType.set(item.service_type, item);
-    }
-  }
-
   const configuredTypes = new Set(
     catalog?.configured_types ?? []
   );
 
-  const cards = services
-    .flatMap((fallback) => {
-      const item = activeByType.get(fallback.type);
+  type ServiceCard = { fallback: (typeof services)[number]; item: CatalogItem | undefined; order: number };
+  const cards: ServiceCard[] = services
+    .flatMap<ServiceCard>((fallback) => {
+      const matchingItems = (catalog?.data ?? []).filter((item) => item.service_type === fallback.type);
 
       // Preserve the existing catalogue behaviour:
       // hide a configured service when it has no active catalogue item.
       if (
         catalog &&
-        !item &&
+        !matchingItems.length &&
         configuredTypes.has(fallback.type)
       ) {
         return [];
       }
 
-      return [
-        {
+      if (matchingItems.length) {
+        return matchingItems.map((item) => ({ fallback, item, order: item.display_order }));
+      }
+
+      return [{
           fallback,
-          item,
-          order:
-            item?.display_order ??
-            services.indexOf(fallback) + 1,
-        },
-      ];
+          item: undefined,
+          order: services.indexOf(fallback) + 1,
+        }];
     })
     .sort((a, b) => a.order - b.order);
 

@@ -8,6 +8,7 @@ import type { PropertyImage } from '@/lib/types';
 
 export function PropertyGallery({ images, title }: { images: PropertyImage[]; title: string }) {
   const [index, setIndex] = useState<number | null>(null);
+  const [mobileIndex, setMobileIndex] = useState(0);
   const open = (i: number) => setIndex(i);
   const go = (delta: number) => setIndex((i) => (i === null ? null : (i + delta + images.length) % images.length));
 
@@ -22,6 +23,19 @@ export function PropertyGallery({ images, title }: { images: PropertyImage[]; ti
 
   return (
     <>
+      <div className="property-gallery-mobile" aria-label="Swipe through property photos">
+        <div className="property-gallery-mobile-track" onScroll={(event) => {
+          const track = event.currentTarget;
+          const next = Math.round(track.scrollLeft / track.clientWidth);
+          setMobileIndex(next);
+        }}>
+          {images.map((image, i) => <button key={image.id} type="button" onClick={() => open(i)} aria-label={`Open photo ${i + 1} of ${images.length}`}>
+            <Image src={image.url} alt={image.alt || `${title} — photo ${i + 1}`} fill priority={i === 0} sizes="100vw" className="object-cover" />
+          </button>)}
+        </div>
+        <span className="property-gallery-mobile-count">{mobileIndex + 1} / {images.length}</span>
+        <span className="property-gallery-mobile-hint">Swipe to see photos</span>
+      </div>
       <div className="property-gallery-grid grid gap-3 lg:grid-cols-[1.9fr_1fr]">
         <button type="button" onClick={() => open(0)} className="property-gallery-main relative aspect-[16/10] overflow-hidden rounded-2xl bg-muted lg:row-span-2" aria-label="Open photo 1">
           <Image src={images[0].url} alt={images[0].alt || title} fill priority sizes="(max-width: 1024px) 100vw, 66vw" className="object-cover" />

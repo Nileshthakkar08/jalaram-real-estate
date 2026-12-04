@@ -17,6 +17,7 @@ import { toast } from '@/hooks/use-toast';
 import { formatArea, formatDate, formatPrice, humanize, listingStatusLabels, propertyTypeLabel } from '@/lib/format';
 import type { ManagedProperty } from '@/lib/types';
 import { BUSINESS } from '@/lib/business';
+import { useState } from 'react';
 
 const STATUS_HELP: Record<string, string> = {
   draft: 'Only you can see this draft. Add photos and submit it for review when ready.',
@@ -32,6 +33,7 @@ const STATUS_HELP: Record<string, string> = {
 export default function OwnerPropertyDetailPage() {
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
+  const [failedImages, setFailedImages] = useState<Record<number, boolean>>({});
   const { data, loading, error, reload, setData } = useApi<{ data: ManagedProperty }>(`/owner/properties/${id}`);
 
   const act = async (fn: () => Promise<{ data: ManagedProperty }>, message: string) => {
@@ -129,8 +131,8 @@ export default function OwnerPropertyDetailPage() {
                 {p.images && p.images.length > 0 ? (
                   <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
                     {p.images.map((img, i) => (
-                      <div key={img.id} className="relative aspect-[4/3] overflow-hidden rounded-lg bg-muted">
-                        <Image src={img.url} alt={img.alt || `Photo ${i + 1}`} fill sizes="200px" className="object-cover" />
+                      <div key={img.id} className="relative aspect-[4/3] min-w-0 max-w-full overflow-hidden rounded-lg bg-muted">
+                        <Image src={failedImages[img.id] ? '/images/property-image-fallback.svg' : img.url} alt={failedImages[img.id] ? 'Property photo unavailable' : img.alt || `Photo ${i + 1}`} fill sizes="(max-width: 640px) 45vw, 200px" className="max-w-full object-contain" onError={() => setFailedImages((current) => ({ ...current, [img.id]: true }))} />
                       </div>
                     ))}
                   </div>
@@ -138,7 +140,7 @@ export default function OwnerPropertyDetailPage() {
                   <p className="text-sm text-muted-foreground">No photos yet. <Link className="text-primary underline" href={`/dashboard/properties/${id}/edit?step=photos`}>Add photos</Link></p>
                 )}
                 <h3 className="mt-6 font-serif text-base font-semibold">Description</h3>
-                <p className="mt-2 whitespace-pre-line text-sm text-muted-foreground">{p.description || '—'}</p>
+                <p className="mt-2 min-w-0 max-w-full whitespace-pre-line break-words text-sm leading-relaxed text-muted-foreground [overflow-wrap:anywhere]">{p.description || '—'}</p>
               </Section>
               <Section title="Details">
                 <dl>
