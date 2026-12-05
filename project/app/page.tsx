@@ -1,11 +1,16 @@
+import { existsSync } from 'node:fs';
+import { join } from 'node:path';
 import { PublicLayout } from '@/components/site/public-layout';
 import { EnquiryForm } from '@/components/site/enquiry-form';
+import { FeaturedPropertyCarousel } from '@/components/site/featured-property-carousel';
+import { PremiumServicesSection } from '@/components/site/premium-services-section';
 import { BUSINESS, businessJsonLd, publicSiteUrl } from '@/lib/business';
 import { serverApi } from '@/lib/server-api';
 import { AnimatedPropertyHero } from '@/components/site/animated-property-hero';
 import { ScrollReveal } from '@/components/site/scroll-reveal';
 import { MobileHomeExplore } from '@/components/site/mobile-home-explore';
 import { listingApiQuery } from '@/lib/listing-query';
+import { PROPERTY_TYPES } from '@/lib/format';
 import {
   ArrowRight,
   CalendarDays,
@@ -30,15 +35,20 @@ export const metadata: Metadata = {
 
 async function getHomepageData() {
   const exploreQuery = listingApiQuery('all', new URLSearchParams());
-  const [explore, localities, settings] = await Promise.all([
+  const featuredQuery = listingApiQuery('all', new URLSearchParams('featured=1'));
+  const [explore, featured, localities, settings, premiumServices] = await Promise.all([
     serverApi.maybe(serverApi.properties(`?${exploreQuery}`)),
+    serverApi.maybe(serverApi.properties(`?${featuredQuery}`)),
     serverApi.maybe(serverApi.localities()),
     serverApi.settings(),
+    serverApi.maybe(serverApi.premiumServices()),
   ]);
 
   return {
     explore,
     exploreQuery,
+    featured: featured?.data ?? [],
+    premiumServices,
     localities: [...(localities ?? [])]
       .filter(
         (locality) =>
@@ -112,12 +122,15 @@ const benefits = [
 ];
 
 export default async function HomePage() {
+  const propertyTourVideoAvailable = existsSync(join(process.cwd(), 'public', 'videos', 'property-tour.mp4'));
   const {
     explore,
     exploreQuery,
+    featured,
     localities,
     allLocalities,
     settings,
+    premiumServices,
   } = await getHomepageData();
 
   return (
@@ -135,6 +148,52 @@ export default async function HomePage() {
 
       <div className="desktop-home-content">
     <AnimatedPropertyHero localities={allLocalities} />
+
+      <ScrollReveal variant="up">
+        <section className="home-section home-desktop-featured container-mw container-px" aria-labelledby="homepage-featured-title">
+          <div className="home-section-head">
+            <div>
+              <span className="home-kicker">HANDPICKED BY AAPNU HOMES</span>
+              <h2 id="homepage-featured-title">Featured Properties</h2>
+              <p>Explore handpicked properties worth discovering.</p>
+            </div>
+            <Link href="/featured" className="home-text-link">View all properties <ArrowRight className="h-4 w-4" /></Link>
+          </div>
+          <FeaturedPropertyCarousel properties={featured} />
+        </section>
+      </ScrollReveal>
+
+      <ScrollReveal variant="up">
+        <section className="home-section home-desktop-property-types" aria-labelledby="property-types-title">
+          <div className="container-mw container-px">
+            <div className="home-section-head">
+              <div>
+                <span className="home-kicker">FIND THE RIGHT FIT</span>
+                <h2 id="property-types-title">Explore Properties by Type</h2>
+                <p>Browse homes and land by the property type you have in mind.</p>
+              </div>
+              <Link href="/properties" className="home-text-link">All properties <ArrowRight className="h-4 w-4" /></Link>
+            </div>
+            <div className="property-type-discovery-grid">
+              {PROPERTY_TYPES.map((type, index) => {
+                const property = explore?.data.find((item) => item.property_type === type.value);
+                const image = property?.cover_image?.url || (index % 2 === 0 ? '/images/services/ahmedabad-residence-exterior.jpg' : '/images/services/contemporary-villa-exterior.jpg');
+                const descriptions: Record<string, string> = {
+                  apartment: 'Comfortable city living, with the right layout for your next move.',
+                  independent_house: 'More room to make a home your own.',
+                  villa: 'Discover spacious homes with a little more privacy.',
+                  plot: 'Explore land for your future plans.',
+                };
+                return <Link key={type.value} href={`/properties?type=${type.value}`} className="property-type-discovery-card">
+                  <Image src={image} alt={property ? `${type.label} property in Ahmedabad` : ''} aria-hidden={!property} fill sizes="(max-width: 1200px) 50vw, 25vw" />
+                  <span className="property-type-discovery-shade" />
+                  <span className="property-type-discovery-copy"><small>EXPLORE BY TYPE</small><strong>{type.value === 'plot' ? 'Plots & Land' : type.label.endsWith('House') ? 'Independent Houses' : `${type.label}s`}</strong><span>{descriptions[type.value]}</span><i>Explore homes <ArrowRight aria-hidden="true" /></i></span>
+                </Link>;
+              })}
+            </div>
+          </div>
+        </section>
+      </ScrollReveal>
 
       {/* LOCALITIES */}
       {localities.length > 0 && (
@@ -204,6 +263,10 @@ export default async function HomePage() {
         </section>
         </ScrollReveal>
       )}
+
+      <div className="desktop-home-services">
+        <PremiumServicesSection catalog={premiumServices} propertyTourVideoAvailable={propertyTourVideoAvailable} />
+      </div>
 
 
       {/* HOW IT WORKS */}

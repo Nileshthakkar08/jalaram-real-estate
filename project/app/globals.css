@@ -5298,3 +5298,26 @@
   .premium-owner-services .premium-owner-disclaimer { margin-bottom: 6px; }
   .premium-owner-services .premium-owner-link { margin-top: 10px; }
 }
+
+/* Desktop-only homepage type discovery cards. */
+@media (min-width: 1024px) {
+  .home-desktop-featured { padding-top: 72px; padding-bottom: 76px; }
+  .home-desktop-property-types { padding: 74px 0 82px; background: #f7f6f1; }
+  .home-desktop-property-types .home-section-head { margin-bottom: 28px; }
+  .home-desktop-property-types .home-section-head h2 { margin-top: 8px; font-size: clamp(32px, 3.2vw, 44px); }
+  .property-type-discovery-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 18px; }
+  .property-type-discovery-card { position: relative; display: flex; min-width: 0; min-height: 310px; align-items: flex-end; overflow: hidden; border-radius: 10px; background: #dce7e0; color: #fff; isolation: isolate; }
+  .property-type-discovery-card > img { z-index: -2; object-fit: cover; transition: transform .35s ease; }
+  .property-type-discovery-card:hover > img { transform: scale(1.035); }
+  .property-type-discovery-shade { position: absolute; z-index: -1; inset: 0; background: linear-gradient(180deg, rgb(8 31 23 / 5%) 15%, rgb(8 31 23 / 82%) 100%); }
+  .property-type-discovery-copy { display: grid; width: 100%; gap: 9px; padding: 23px 20px; }
+  .property-type-discovery-copy small { color: #e5d095; font-size: 9px; font-weight: 800; letter-spacing: .15em; }
+  .property-type-discovery-copy strong { font-family: var(--font-playfair), Georgia, serif; font-size: clamp(23px, 2vw, 29px); font-weight: 500; line-height: 1.15; }
+  .property-type-discovery-copy > span { color: rgb(255 255 255 / 84%); font-size: 12px; line-height: 1.6; }
+  .property-type-discovery-copy i { display: inline-flex; align-items: center; gap: 8px; margin-top: 4px; color: #fff; font-size: 11px; font-style: normal; font-weight: 750; }
+  .property-type-discovery-copy i svg { width: 15px; height: 15px; color: #dfc38b; }
+}
+@media (min-width: 1024px) and (max-width: 1279px) {
+  .property-type-discovery-grid { gap: 12px; }
+  .property-type-discovery-card { min-height: 270px; }
+}

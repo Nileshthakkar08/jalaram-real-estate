@@ -11,12 +11,12 @@ Serving both from the **same origin** is what makes Sanctum cookie sessions and 
 
 ## Requirements
 
-- Ubuntu 22.04/24.04
-- PHP 8.3+ with `pdo_mysql`, `mbstring`, `xml`, `curl`, `zip`, `gd` (with JPEG/PNG/WebP), `intl`, `fileinfo`, `exif` (recommended — keeps photo orientation)
-- Composer 2.x
-- Node.js 20 or 22 LTS, npm 10
-- MySQL 8.0
-- Nginx, Certbot
+    - Ubuntu 22.04/24.04
+    - PHP 8.3+ with `pdo_mysql`, `mbstring`, `xml`, `curl`, `zip`, `gd` (with JPEG/PNG/WebP), `intl`, `fileinfo`, `exif` (recommended — keeps photo orientation)
+    - Composer 2.x
+    - Node.js 20 or 22 LTS, npm 10
+    - MySQL 8.0
+    - Nginx, Certbot
 
 ## Local development
 
