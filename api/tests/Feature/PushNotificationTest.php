@@ -35,11 +35,37 @@ class PushNotificationTest extends TestCase
 {
     private function subscribe(string $endpoint = 'https://fcm.googleapis.com/fcm/send/abc123')
     {
-        return $this->postJson('/api/v1/push/subscriptions', [
+        return $this->withHeader('Origin', 'https://aapnuhomes.com')->postJson('/api/v1/push/subscriptions', [
             'endpoint' => $endpoint,
+            'site_origin' => 'https://aapnuhomes.com',
             'keys' => ['p256dh' => 'BPublicKeyValue', 'auth' => 'AuthSecret'],
             'contentEncoding' => 'aes128gcm',
         ]);
+    }
+
+    public function test_only_official_aapnu_origins_can_create_subscriptions(): void
+    {
+        foreach (['https://aapnuhomes.com', 'https://www.aapnuhomes.com'] as $origin) {
+            $endpoint = 'https://fcm.googleapis.com/fcm/send/'.str_replace('.', '-', parse_url($origin, PHP_URL_HOST));
+            $this->withHeader('Origin', $origin)->postJson('/api/v1/push/subscriptions', [
+                'endpoint' => $endpoint,
+                'site_origin' => $origin,
+                'keys' => ['p256dh' => 'BPublicKeyValue', 'auth' => 'AuthSecret'],
+                'contentEncoding' => 'aes128gcm',
+            ])->assertCreated();
+        }
+
+        $this->withHeader('Origin', 'https://jalaramrealestate.in')->postJson('/api/v1/push/subscriptions', [
+            'endpoint' => 'https://fcm.googleapis.com/fcm/send/old-origin',
+            'site_origin' => 'https://jalaramrealestate.in',
+            'keys' => ['p256dh' => 'BPublicKeyValue', 'auth' => 'AuthSecret'],
+        ])->assertStatus(422);
+
+        $this->withHeader('Origin', 'https://jalaramrealestate.in')->postJson('/api/v1/push/subscriptions', [
+            'endpoint' => 'https://fcm.googleapis.com/fcm/send/spoofed-origin',
+            'site_origin' => 'https://aapnuhomes.com',
+            'keys' => ['p256dh' => 'BPublicKeyValue', 'auth' => 'AuthSecret'],
+        ])->assertStatus(422);
     }
 
     public function test_public_key_reports_whether_push_is_configured(): void
@@ -87,6 +113,14 @@ class PushNotificationTest extends TestCase
         $this->app->instance(WebPushSender::class, $fake);
         $this->subscribe('https://fcm.googleapis.com/fcm/send/one')->assertCreated();
         $this->subscribe('https://fcm.googleapis.com/fcm/send/two')->assertCreated();
+        $legacy = PushSubscription::create([
+            'endpoint' => 'https://fcm.googleapis.com/fcm/send/legacy',
+            'endpoint_hash' => PushSubscription::hashEndpoint('https://fcm.googleapis.com/fcm/send/legacy'),
+            'site_origin' => null,
+            'public_key' => 'BPublicKeyValue',
+            'auth_token' => 'AuthSecret',
+            'content_encoding' => 'aes128gcm',
+        ]);
         $expiring = PushSubscription::latest('id')->first();
         $fake->expireIds = [$expiring->id];
 
@@ -99,8 +133,9 @@ class PushNotificationTest extends TestCase
         $this->as($admin)->postJson("/api/v1/admin/properties/{$property->id}/approve")->assertOk();
 
         $this->assertCount(1, $fake->calls);
+        $this->assertNotContains($legacy->id, $fake->calls[0]['ids']);
         $payload = $fake->calls[0]['payload'];
-        $this->assertStringContainsString('New rental in', $payload['title']);
+        $this->assertStringContainsString('AAPNU HOMES · New rental in', $payload['title']);
         $this->assertStringContainsString('₹28,000/mo', $payload['body']);
         $this->assertSame('/property/'.$property->fresh()->slug, $payload['url']);
         $this->assertStringNotContainsString('Secret Heights', json_encode($payload));
@@ -109,6 +144,8 @@ class PushNotificationTest extends TestCase
         // Expired subscription removed; the other marked as notified.
         $this->assertNull(PushSubscription::find($expiring->id));
         $this->assertNotNull(PushSubscription::first()->last_notified_at);
+        $this->assertNotNull(PushSubscription::find($legacy->id), 'Legacy subscriptions are preserved until they re-subscribe.');
+        $this->assertNull(PushSubscription::find($legacy->id)->site_origin);
 
         // Suspend and re-publish: not a new listing, so no second notification.
         $this->as($admin)->postJson("/api/v1/admin/properties/{$property->id}/status", ['status' => 'suspended', 'reason' => 'Check'])->assertOk();

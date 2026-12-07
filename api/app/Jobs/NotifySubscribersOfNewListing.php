@@ -36,7 +36,7 @@ class NotifySubscribersOfNewListing implements ShouldQueue
         $payload = json_encode(self::payloadFor($property), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
         $sent = $expired = 0;
 
-        PushSubscription::query()->orderBy('id')->chunkById(200, function ($subscriptions) use ($sender, $payload, &$sent, &$expired) {
+        PushSubscription::query()->whereIn('site_origin', PushSubscription::ALLOWED_SITE_ORIGINS)->orderBy('id')->chunkById(200, function ($subscriptions) use ($sender, $payload, &$sent, &$expired) {
             $results = $sender->send($subscriptions, $payload);
 
             $expiredIds = array_keys(array_filter($results, fn ($r) => $r['expired']));
@@ -63,7 +63,7 @@ class NotifySubscribersOfNewListing implements ShouldQueue
         $where = $property->locality?->name ?? 'Ahmedabad';
 
         return [
-            'title' => 'New '.($property->listing_purpose === 'rent' ? 'rental' : 'property for sale').' in '.$where,
+            'title' => 'AAPNU HOMES · New '.($property->listing_purpose === 'rent' ? 'rental' : 'property for sale').' in '.$where,
             'body' => Str::limit($property->title, 90).' · ₹'.$amount.($property->listing_purpose === 'rent' ? '/mo' : ''),
             'url' => '/property/'.$property->slug,
             'image' => $property->images->first()?->url(),

@@ -18,7 +18,10 @@ class PushSubscription extends Model
         'notify.windows.com',
     ];
 
-    protected $fillable = ['endpoint', 'endpoint_hash', 'public_key', 'auth_token', 'content_encoding', 'user_agent', 'last_notified_at'];
+    /** Approved AAPNU HOMES site origins; legacy rows with a null origin are retained but inactive. */
+    public const ALLOWED_SITE_ORIGINS = ['https://aapnuhomes.com', 'https://www.aapnuhomes.com'];
+
+    protected $fillable = ['endpoint', 'endpoint_hash', 'site_origin', 'public_key', 'auth_token', 'content_encoding', 'user_agent', 'last_notified_at'];
 
     protected $casts = ['last_notified_at' => 'datetime'];
 
