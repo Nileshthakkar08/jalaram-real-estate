@@ -35,6 +35,7 @@ async function saveSubscription(subscription: PushSubscription) {
   const encodings = (PushManager as unknown as { supportedContentEncodings?: string[] }).supportedContentEncodings ?? [];
   await api.post('/push/subscriptions', {
     ...subscription.toJSON(),
+    site_origin: window.location.origin,
     contentEncoding: encodings.includes('aes128gcm') ? 'aes128gcm' : 'aesgcm',
   });
 }

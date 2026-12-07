@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { SearchableSelect } from '@/components/shared/searchable-select';
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
 
 export type HomeSearchFilters = {
@@ -80,7 +81,7 @@ export function MobileHomeSearch({
               ))}
             </div>
             <div className="mobile-home-filter-fields">
-              <div><Label htmlFor="home-filter-locality">Locality</Label><Select value={locality} onValueChange={setLocality}><SelectTrigger id="home-filter-locality"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="all">Any locality</SelectItem>{localities.map((item) => <SelectItem key={item.id} value={item.slug}>{item.name}</SelectItem>)}</SelectContent></Select></div>
+              <div><Label htmlFor="home-filter-locality">Locality</Label><SearchableSelect id="home-filter-locality" value={locality} onValueChange={setLocality} options={localities.map((item) => ({ value: item.slug, label: item.name }))} placeholder="Any locality" searchPlaceholder="Search Ahmedabad localities…" /></div>
               <div><Label htmlFor="home-filter-type">Property type</Label><Select value={type} onValueChange={setType}><SelectTrigger id="home-filter-type"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="all">All property types</SelectItem>{PROPERTY_TYPES.map((item) => <SelectItem key={item.value} value={item.value}>{item.label}</SelectItem>)}</SelectContent></Select></div>
               <div><Label htmlFor="home-filter-bhk">Bedrooms</Label><Select value={bhk} onValueChange={setBhk}><SelectTrigger id="home-filter-bhk"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="all">Any BHK</SelectItem>{[1, 2, 3, 4].map((n) => <SelectItem key={n} value={String(n)}>{n} BHK</SelectItem>)}<SelectItem value="5">5+ BHK</SelectItem></SelectContent></Select></div>
               <div className="mobile-budget-fields"><div><Label htmlFor="home-filter-min">Min budget (₹)</Label><Input id="home-filter-min" type="number" min="0" inputMode="numeric" placeholder="No minimum" value={minimum} onChange={(event) => setMinimum(event.target.value)} /></div><div><Label htmlFor="home-filter-max">Max budget (₹)</Label><Input id="home-filter-max" type="number" min="0" inputMode="numeric" placeholder="No maximum" value={maximum} onChange={(event) => setMaximum(event.target.value)} /></div></div>

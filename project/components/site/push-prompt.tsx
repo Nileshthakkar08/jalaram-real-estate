@@ -6,7 +6,8 @@ import { Button } from '@/components/ui/button';
 import { enablePush, getPushPublicKey, pushSupported, refreshPushSubscription } from '@/lib/push';
 import { BUSINESS } from '@/lib/business';
 
-const DISMISS_KEY = 'jre-push-prompt-dismissed-at';
+const DISMISS_KEY = 'aapnu-push-prompt-dismissed-at';
+const LEGACY_DISMISS_KEY = 'jre-push-prompt-dismissed-at';
 const DISMISS_DAYS = 14;
 const SHOW_AFTER_MS = 10_000;
 
@@ -14,7 +15,7 @@ type View = 'hidden' | 'ask' | 'ios-install' | 'working' | 'done';
 
 function recentlyDismissed(): boolean {
   try {
-    const at = Number(window.localStorage.getItem(DISMISS_KEY) ?? 0);
+    const at = Number(window.localStorage.getItem(DISMISS_KEY) ?? window.localStorage.getItem(LEGACY_DISMISS_KEY) ?? 0);
     return at > 0 && Date.now() - at < DISMISS_DAYS * 86_400_000;
   } catch {
     return false;

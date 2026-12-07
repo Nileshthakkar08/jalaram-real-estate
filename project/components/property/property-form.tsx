@@ -13,6 +13,7 @@ import { api, ApiError, errorMessage } from '@/lib/api';
 import { AREA_UNITS, FACING_OPTIONS, FURNISHING_TYPES, LAND_TYPES, PROPERTY_TYPES, areaInUnit, formatPrice, humanize } from '@/lib/format';
 import type { Amenity, Locality, ManagedProperty } from '@/lib/types';
 import { BUSINESS } from '@/lib/business';
+import { SearchableSelect } from '@/components/shared/searchable-select';
 
 interface PropertyFormProps {
   initial?: ManagedProperty;
@@ -33,6 +34,9 @@ export function PropertyForm({ initial, submitLabel, onSubmit, staff }: Property
   const [selectedAmenities, setSelectedAmenities] = useState<number[]>(initial?.amenity_ids ?? []);
   const [purpose, setPurpose] = useState(initial?.listing_purpose ?? 'sale');
   const [type, setType] = useState(initial?.property_type ?? 'apartment');
+  const [landType, setLandType] = useState(initial?.land_type ?? '');
+  const [furnishing, setFurnishing] = useState(initial?.furnishing ?? '');
+  const [facing, setFacing] = useState(initial?.facing ?? '');
   const [price, setPrice] = useState(initial?.price ? String(Number(initial.price)) : '');
   const [negotiable, setNegotiable] = useState(initial?.price_negotiable ?? false);
   // Area is typed in the owner's unit (sq ft, var or acres) and sent to the API in square feet.
@@ -132,15 +136,10 @@ export function PropertyForm({ initial, submitLabel, onSubmit, staff }: Property
       <Section title="Basics">
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label="Listing for *" htmlFor="listing_purpose">
-            <select id="listing_purpose" className={selectClass} value={purpose} onChange={(e) => setPurpose(e.target.value as 'sale' | 'rent')}>
-              <option value="sale">Sale</option>
-              <option value="rent">Rent</option>
-            </select>
+            <SearchableSelect id="listing_purpose" value={purpose} onValueChange={(value) => setPurpose(value as 'sale' | 'rent')} options={[{ value: 'sale', label: 'Sale' }, { value: 'rent', label: 'Rent' }]} placeholder="Select listing purpose" />
           </Field>
           <Field label="Property type *" htmlFor="property_type">
-            <select id="property_type" className={selectClass} value={type} onChange={(e) => setType(e.target.value as typeof type)}>
-              {PROPERTY_TYPES.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
-            </select>
+            <SearchableSelect id="property_type" value={type} onValueChange={(value) => setType(value as typeof type)} options={PROPERTY_TYPES.map((t) => ({ value: t.value, label: t.label }))} placeholder="Select property type" />
           </Field>
           <Field label="Title *" htmlFor="title" error={errors.title} hint="e.g. 3 BHK apartment near Judges Bungalow Road" className="sm:col-span-2">
             <Input id="title" name="title" defaultValue={initial?.title} required minLength={10} maxLength={160} />
@@ -154,11 +153,7 @@ export function PropertyForm({ initial, submitLabel, onSubmit, staff }: Property
       <Section title="Location">
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label="Locality *" htmlFor="locality_id" error={localityChoice === OTHER ? undefined : errors.locality_id}>
-            <select id="locality_id" className={selectClass} value={localityChoice} onChange={(e) => setLocalityChoice(e.target.value)}>
-              <option value="">Select locality</option>
-              {localities.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}
-              <option value={OTHER}>Other (type the area name)</option>
-            </select>
+            <SearchableSelect id="locality_id" value={localityChoice} onValueChange={setLocalityChoice} searchPlaceholder="Search Ahmedabad localities…" placeholder="Select locality" options={[...localities.map((l) => ({ value: String(l.id), label: l.name })), { value: OTHER, label: 'Other (type the area name)' }]} />
           </Field>
           {localityChoice === OTHER && (
             <Field
@@ -206,10 +201,7 @@ export function PropertyForm({ initial, submitLabel, onSubmit, staff }: Property
         <div className="grid gap-4 sm:grid-cols-3">
           {isLand && (
             <Field label="Land type" htmlFor="land_type" error={errors.land_type}>
-              <select id="land_type" name="land_type" className={selectClass} defaultValue={initial?.land_type ?? ''}>
-                <option value="">Not specified</option>
-                {LAND_TYPES.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
-              </select>
+              <SearchableSelect id="land_type" name="land_type" value={landType} onValueChange={setLandType} placeholder="Not specified" options={LAND_TYPES.map((t) => ({ value: t.value, label: t.label }))} />
             </Field>
           )}
           <Field
@@ -243,18 +235,12 @@ export function PropertyForm({ initial, submitLabel, onSubmit, staff }: Property
                 <Input id="total_floors" name="total_floors" type="number" min={1} max={200} defaultValue={initial?.total_floors ?? ''} />
               </Field>
               <Field label="Furnishing" htmlFor="furnishing" error={errors.furnishing}>
-                <select id="furnishing" name="furnishing" className={selectClass} defaultValue={initial?.furnishing ?? ''}>
-                  <option value="">Not specified</option>
-                  {FURNISHING_TYPES.map((f) => <option key={f.value} value={f.value}>{f.label}</option>)}
-                </select>
+                <SearchableSelect id="furnishing" name="furnishing" value={furnishing} onValueChange={setFurnishing} placeholder="Not specified" options={FURNISHING_TYPES.map((f) => ({ value: f.value, label: f.label }))} />
               </Field>
             </>
           )}
           <Field label="Facing" htmlFor="facing" error={errors.facing}>
-            <select id="facing" name="facing" className={selectClass} defaultValue={initial?.facing ?? ''}>
-              <option value="">Not specified</option>
-              {FACING_OPTIONS.map((f) => <option key={f} value={f}>{humanize(f)}</option>)}
-            </select>
+            <SearchableSelect id="facing" name="facing" value={facing} onValueChange={setFacing} placeholder="Not specified" options={FACING_OPTIONS.map((f) => ({ value: f, label: humanize(f) }))} />
           </Field>
           {!isLand && (
             <Field label="Property age (years)" htmlFor="property_age_years" error={errors.property_age_years}>

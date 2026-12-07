@@ -20,6 +20,7 @@ interface VideoManagerProps {
   basePath: string;
   video: PropertyVideo | null | undefined;
   onChange: (video: PropertyVideo | null, meta?: Meta) => void;
+  onBusyChange?: (busy: boolean) => void;
   disabled?: boolean;
 }
 
@@ -37,7 +38,7 @@ function formatSize(bytes: number) {
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
 
-export function VideoManager({ basePath, video, onChange, disabled }: VideoManagerProps) {
+export function VideoManager({ basePath, video, onChange, onBusyChange, disabled }: VideoManagerProps) {
   const input = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState<'upload' | 'delete' | null>(null);
   const [percent, setPercent] = useState(0);
@@ -54,6 +55,7 @@ export function VideoManager({ basePath, video, onChange, disabled }: VideoManag
     const id = uploadId();
     const total = Math.ceil(file.size / CHUNK_BYTES);
     setBusy('upload');
+    onBusyChange?.(true);
     setPercent(0);
     try {
       for (let index = 0; index < total; index++) {
@@ -82,12 +84,14 @@ export function VideoManager({ basePath, video, onChange, disabled }: VideoManag
       setError(errorMessage(err));
     } finally {
       setBusy(null);
+      onBusyChange?.(false);
     }
   };
 
   const remove = async () => {
     if (!window.confirm('Delete this video?')) return;
     setBusy('delete');
+    onBusyChange?.(true);
     setError(null);
     try {
       const res = await api.delete<{ data: { video: null }; meta?: Meta }>(`${basePath}/video`);
@@ -96,6 +100,7 @@ export function VideoManager({ basePath, video, onChange, disabled }: VideoManag
       setError(errorMessage(err));
     } finally {
       setBusy(null);
+      onBusyChange?.(false);
     }
   };
 

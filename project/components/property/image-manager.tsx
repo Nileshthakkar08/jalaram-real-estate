@@ -20,10 +20,11 @@ interface ImageManagerProps {
   basePath: string;
   images: PropertyImage[];
   onChange: (images: PropertyImage[], meta?: { resubmitted_for_review?: boolean }) => void;
+  onBusyChange?: (busy: boolean) => void;
   disabled?: boolean;
 }
 
-export function ImageManager({ basePath, images, onChange, disabled }: ImageManagerProps) {
+export function ImageManager({ basePath, images, onChange, onBusyChange, disabled }: ImageManagerProps) {
   const input = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -50,6 +51,7 @@ export function ImageManager({ basePath, images, onChange, disabled }: ImageMana
     // One photo per request: requests pass through Netlify's proxy, which rejects bodies over
     // ~6 MB (413). Each photo is shrunk and at most 5 MB, so uploading them one by one always fits.
     setBusy('upload');
+    onBusyChange?.(true);
     const failed: string[] = [];
     let resubmitted = false;
     try {
@@ -73,6 +75,7 @@ export function ImageManager({ basePath, images, onChange, disabled }: ImageMana
       }
     } finally {
       setBusy(null);
+      onBusyChange?.(false);
       setProgress(null);
       if (input.current) input.current.value = '';
     }
@@ -84,6 +87,7 @@ export function ImageManager({ basePath, images, onChange, disabled }: ImageMana
     if (target < 0 || target >= order.length) return;
     [order[index], order[target]] = [order[target], order[index]];
     setBusy('order');
+    onBusyChange?.(true);
     setError(null);
     try {
       const res = await api.put<{ data: PropertyImage[] }>(`${basePath}/images/order`, { image_ids: order });
@@ -92,6 +96,7 @@ export function ImageManager({ basePath, images, onChange, disabled }: ImageMana
       setError(errorMessage(err));
     } finally {
       setBusy(null);
+      onBusyChange?.(false);
     }
   };
 
@@ -100,6 +105,7 @@ export function ImageManager({ basePath, images, onChange, disabled }: ImageMana
   const remove = async (image: PropertyImage) => {
     if (!window.confirm('Delete this photo?')) return;
     setBusy(`delete-${image.id}`);
+    onBusyChange?.(true);
     setError(null);
     try {
       const res = await api.delete<{ data: PropertyImage[]; meta?: { resubmitted_for_review?: boolean } }>(`${basePath}/images/${image.id}`);
@@ -108,6 +114,7 @@ export function ImageManager({ basePath, images, onChange, disabled }: ImageMana
       setError(errorMessage(err));
     } finally {
       setBusy(null);
+      onBusyChange?.(false);
     }
   };
 

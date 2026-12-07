@@ -7,6 +7,7 @@ import { PageHeader } from '@/components/shared/page-header';
 import { Section } from '@/components/shared/section';
 import { DataState, EmptyState } from '@/components/shared/states';
 import { Button } from '@/components/ui/button';
+import { SearchableSelect } from '@/components/shared/searchable-select';
 import { Input } from '@/components/ui/input';
 import { useApi } from '@/hooks/use-api';
 import { api, errorMessage } from '@/lib/api';
@@ -71,9 +72,7 @@ function OwnerServices() {
           {!!service.inclusions?.length && <ul className="mt-4 space-y-2 text-sm">{service.inclusions.map((item) => <li key={item} className="flex gap-2"><span className="text-accent">✓</span>{item}</li>)}</ul>}
           <div className="mt-auto space-y-3 pt-5">
             {service.price ? <>
-              <select aria-label={`Choose listing for ${service.name}`} className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm" value={propertyByService[service.id] ?? ''} onChange={(e) => setPropertyByService((old) => ({ ...old, [service.id]: e.target.value }))}>
-                <option value="">Choose your listing</option>{properties.data?.data.map((property) => <option key={property.id} value={property.id}>{property.title} · {property.locality?.name ?? property.public_address}</option>)}
-              </select>
+              <SearchableSelect ariaLabel={`Choose listing for ${service.name}`} value={propertyByService[service.id] ?? ''} onValueChange={(value) => setPropertyByService((old) => ({ ...old, [service.id]: value }))} placeholder="Choose your listing" searchPlaceholder="Search your listings…" options={properties.data?.data.map((property) => ({ value: String(property.id), label: `${property.title} · ${property.locality?.name ?? property.public_address}` })) ?? []} />
               {service.pricing_unit === 'day' && <div className="space-y-1.5">
                 <label htmlFor={`service-days-${service.id}`} className="text-xs font-semibold text-foreground">{service.service_type === 'featured' ? 'Featured Duration (Days)' : 'Service Duration (Days)'}</label>
                 <Input id={`service-days-${service.id}`} type="number" min={1} max={365} inputMode="numeric" value={daysByService[service.id] ?? service.duration_days ?? 7} onChange={(e) => setDaysByService((old) => ({ ...old, [service.id]: Math.max(1, Math.min(365, Number(e.target.value) || 1)) }))} />

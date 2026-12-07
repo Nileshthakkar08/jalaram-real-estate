@@ -18,6 +18,7 @@ import {
 } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { listingPath } from '@/lib/listing-path';
+import { SearchableSelect } from '@/components/shared/searchable-select';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
@@ -132,14 +133,7 @@ export function HeroSearch({
 
           <input type="hidden" name="locality" value={locality} />
           <div className="hidden sm:block">
-          <Select value={locality} onValueChange={setLocality}>
-            <SelectTrigger id="hero-locality" className="home-search-select-trigger" aria-label="Choose locality">
-              <SelectValue placeholder="Any locality" />
-            </SelectTrigger>
-            <SelectContent className="home-search-select-content">
-              {localities.map((locality) => <SelectItem key={locality.id} value={locality.slug} className="home-search-select-item">{locality.name}</SelectItem>)}
-            </SelectContent>
-          </Select>
+          <SearchableSelect id="hero-locality" value={locality} onValueChange={setLocality} placeholder="Any locality" searchPlaceholder="Search Ahmedabad localities…" options={localities.map((item) => ({ value: item.slug, label: item.name }))} className="home-search-select-trigger" />
           </div>
           <button type="button" className="home-search-mobile-locality sm:hidden" aria-label="Search localities" onClick={() => setLocalityDialogOpen(true)}>
             <span>{selectedLocality || 'Any locality'}</span><MapPin aria-hidden="true" />

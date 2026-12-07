@@ -17,6 +17,7 @@ import { PROPERTY_TYPES, FURNISHING_TYPES, formatPriceShort } from '@/lib/format
 import { listingApiQuery, type ListingScope } from '@/lib/listing-query';
 import { listingHeading, listingPath, type PathFilters } from '@/lib/listing-path';
 import { Checkbox } from '@/components/ui/checkbox';
+import { SearchableSelect } from '@/components/shared/searchable-select';
 
 interface ListingBrowserProps {
   /** `all` = sale and rent together (/properties); filters then stay ?query parameters. */
@@ -202,13 +203,7 @@ export function ListingBrowser({ listingType, title, subtitle, fixedLocality, lo
 
         {!fixedLocality && <div className="listing-control listing-control-locality">
           <Label htmlFor={`${prefix}-locality`}>Locality</Label>
-          <Select value={locality || 'all'} onValueChange={(v) => updateFilter('locality', v === 'all' ? '' : v)}>
-            <SelectTrigger id={`${prefix}-locality`} aria-label="Locality"><SelectValue placeholder="Any locality" /></SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">Any locality</SelectItem>
-              {localities.map((item) => <SelectItem key={item.id} value={item.slug}>{item.name}</SelectItem>)}
-            </SelectContent>
-          </Select>
+          <SearchableSelect id={`${prefix}-locality`} value={locality || ''} onValueChange={(value) => updateFilter('locality', value)} options={localities.map((item) => ({ value: item.slug, label: item.name }))} placeholder="Any locality" searchPlaceholder="Search Ahmedabad localities…" />
         </div>}
 
         <div className="listing-control listing-control-type">
