@@ -27,6 +27,7 @@ class OwnerPropertyRequest extends FormRequest
     public function rules(): array
     {
         $isPlot = $this->input('property_type') === 'plot';
+        $isCommercialShop = $this->input('property_type') === 'commercial';
 
         return [
             'title' => ['required', 'string', 'min:10', 'max:160'],
@@ -47,7 +48,7 @@ class OwnerPropertyRequest extends FormRequest
             // Up to ~2,300 acres, so large farmland fits.
             'area_sqft' => ['required', 'integer', 'min:50', 'max:100000000'],
             'area_unit' => ['nullable', Rule::in(array_keys(Property::AREA_UNITS))],
-            'bedrooms' => [$isPlot ? 'nullable' : 'required', 'integer', 'between:0,20'],
+            'bedrooms' => [$isPlot || $isCommercialShop ? 'nullable' : 'required', 'integer', 'between:0,20'],
             'bathrooms' => ['nullable', 'integer', 'between:0,20'],
             'balconies' => ['nullable', 'integer', 'between:0,20'],
             'floor_number' => ['nullable', 'integer', 'between:-3,200'],

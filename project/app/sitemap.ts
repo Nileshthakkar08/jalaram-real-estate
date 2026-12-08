@@ -4,12 +4,13 @@ import { canonicalFilters, facetsOf, listingPath, matchesFilters, type PathFilte
 import type { PublicProperty } from '@/lib/types';
 import { publicSiteUrl } from '@/lib/business';
 
-export const revalidate = 3600;
+// Refresh public property URLs soon after an admin publishes or updates a listing.
+export const revalidate = 300;
 
 /** Every public listing, page by page (the API caps a page at 50). */
 async function allPublicProperties(): Promise<PublicProperty[]> {
   const all: PublicProperty[] = [];
-  for (let page = 1; page <= 20; page++) {
+  for (let page = 1; ; page++) {
     const result = await serverApi.maybe(serverApi.properties(`?per_page=50&page=${page}`));
     if (!result) break;
     all.push(...result.data);
@@ -59,9 +60,11 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   // only the canonical one of pages that show the same listings.
   const searchPaths = canonicalSearchPaths(properties);
 
-  return [
+  const entries: MetadataRoute.Sitemap = [
     ...staticPages.map((path) => ({ url: `${base}${path}`, changeFrequency: 'weekly' as const, priority: path === '/' ? 1 : 0.7 })),
     ...Array.from(searchPaths).map((path) => ({ url: `${base}${path}`, changeFrequency: 'daily' as const, priority: 0.7 })),
     ...properties.map((p) => ({ url: `${base}/property/${p.slug}`, lastModified: p.updated_at ?? undefined, changeFrequency: 'daily' as const, priority: 0.8 })),
   ];
+
+  return Array.from(new Map(entries.map((entry) => [entry.url, entry])).values());
 }

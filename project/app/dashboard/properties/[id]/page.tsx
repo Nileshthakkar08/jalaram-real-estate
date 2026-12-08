@@ -144,7 +144,7 @@ export default function OwnerPropertyDetailPage() {
               </Section>
               <Section title="Details">
                 <dl>
-                  <DetailRow label="Listing for">{p.listing_purpose === 'sale' ? 'Sale' : 'Rent'}</DetailRow>
+                  <DetailRow label="Listing for">{p.listing_purpose === 'sale' ? 'Sale' : p.listing_purpose === 'rent' ? 'Rent' : 'Not confirmed'}</DetailRow>
                   <DetailRow label="Type">{propertyTypeLabel(p.property_type, p.land_type)}</DetailRow>
                   <DetailRow label={p.listing_purpose === 'rent' ? 'Monthly rent' : 'Asking price'}>{formatPrice(p.price, p.listing_purpose)}</DetailRow>
                   {p.security_deposit && <DetailRow label="Deposit">{formatPrice(p.security_deposit)}</DetailRow>}

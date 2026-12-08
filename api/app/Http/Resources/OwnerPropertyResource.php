@@ -22,7 +22,7 @@ class OwnerPropertyResource extends JsonResource
             'property_type' => $this->property_type,
             'land_type' => $this->land_type,
             'locality_id' => $this->locality_id,
-            'locality' => $this->whenLoaded('locality', fn () => ['id' => $this->locality->id, 'name' => $this->locality->name, 'slug' => $this->locality->slug]),
+            'locality' => $this->whenLoaded('locality', fn () => $this->locality ? ['id' => $this->locality->id, 'name' => $this->locality->name, 'slug' => $this->locality->slug] : null),
             'public_address' => $this->public_address,
             'private_address' => $this->private_address,
             'pincode' => $this->pincode,

@@ -32,8 +32,8 @@ export function PropertyForm({ initial, submitLabel, onSubmit, staff }: Property
   const [localities, setLocalities] = useState<Locality[]>([]);
   const [amenities, setAmenities] = useState<Amenity[]>([]);
   const [selectedAmenities, setSelectedAmenities] = useState<number[]>(initial?.amenity_ids ?? []);
-  const [purpose, setPurpose] = useState(initial?.listing_purpose ?? 'sale');
-  const [type, setType] = useState(initial?.property_type ?? 'apartment');
+  const [purpose, setPurpose] = useState(initial ? initial.listing_purpose ?? '' : 'sale');
+  const [type, setType] = useState(initial ? initial.property_type ?? '' : 'apartment');
   const [landType, setLandType] = useState(initial?.land_type ?? '');
   const [furnishing, setFurnishing] = useState(initial?.furnishing ?? '');
   const [facing, setFacing] = useState(initial?.facing ?? '');
@@ -45,6 +45,7 @@ export function PropertyForm({ initial, submitLabel, onSubmit, staff }: Property
   const perUnit = AREA_UNITS.find((u) => u.value === areaUnit)?.perUnit ?? 1;
   const areaSqft = area === '' ? null : Math.round(Number(area) * perUnit);
   const isLand = type === 'plot';
+  const isCommercialShop = type === 'commercial';
   const [busy, setBusy] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [error, setError] = useState<string | null>(null);
@@ -169,7 +170,7 @@ export function PropertyForm({ initial, submitLabel, onSubmit, staff }: Property
             <Input id="pincode" name="pincode" defaultValue={initial?.pincode ?? ''} inputMode="numeric" maxLength={6} />
           </Field>
           <Field label="Public location *" htmlFor="public_address" error={errors.public_address} hint="Shown on the website. Use a landmark or road, not your flat number." className="sm:col-span-2">
-            <Input id="public_address" name="public_address" defaultValue={initial?.public_address} maxLength={200} />
+            <Input id="public_address" name="public_address" defaultValue={initial?.public_address ?? ''} maxLength={200} />
           </Field>
           <Field label="Full address (private)" htmlFor="private_address" error={errors.private_address} hint={`Only visible to the ${BUSINESS.name} team for arranging visits.`} className="sm:col-span-2">
             <Input id="private_address" name="private_address" defaultValue={initial?.private_address ?? ''} maxLength={300} />
@@ -219,7 +220,7 @@ export function PropertyForm({ initial, submitLabel, onSubmit, staff }: Property
           </Field>
           {!isLand && (
             <>
-              <Field label="Bedrooms (BHK) *" htmlFor="bedrooms" error={errors.bedrooms}>
+              <Field label={`Bedrooms (BHK)${isCommercialShop ? '' : ' *'}`} htmlFor="bedrooms" error={errors.bedrooms}>
                 <Input id="bedrooms" name="bedrooms" type="number" min={0} max={20} defaultValue={initial?.bedrooms ?? ''} />
               </Field>
               <Field label="Bathrooms" htmlFor="bathrooms" error={errors.bathrooms}>

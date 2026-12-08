@@ -137,6 +137,21 @@ class PropertyWorkflow
     private function assertComplete(Property $property): void
     {
         $missing = [];
+        if (! $property->listing_purpose) {
+            $missing['listing_purpose'] = ['Choose whether this property is for sale or rent first.'];
+        }
+        if (! $property->property_type) {
+            $missing['property_type'] = ['Confirm the property type first.'];
+        }
+        if (! $property->locality_id || ! filled($property->public_address)) {
+            $missing['public_address'] = ['Confirm the public locality and location first.'];
+        }
+        if ((float) $property->price < 1000) {
+            $missing['price'] = ['Add a verified asking price first.'];
+        }
+        if ((int) $property->area_sqft < 50) {
+            $missing['area_sqft'] = ['Add a confirmed property area first.'];
+        }
         // A walkthrough video can stand in for photos.
         if ($property->images()->count() === 0 && ! $property->video_path) {
             $missing['images'] = ['Add at least one photo or a video first.'];

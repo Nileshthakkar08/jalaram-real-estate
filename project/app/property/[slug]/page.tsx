@@ -93,7 +93,7 @@ export default async function PropertyDetailPage({ params }: PageProps) {
   const bedrooms = property.bedrooms ?? 0;
   const searchFilters = {
     locality: property.locality?.slug,
-    bhk: property.property_type !== 'plot' && bedrooms > 0 ? String(Math.min(bedrooms, 5)) : undefined,
+    bhk: property.property_type !== 'plot' && property.property_type !== 'commercial' && bedrooms > 0 ? String(Math.min(bedrooms, 5)) : undefined,
     type: property.property_type,
   };
   const relatedSearches = [
@@ -202,11 +202,17 @@ export default async function PropertyDetailPage({ params }: PageProps) {
             </div>
 
             {/* Key specs */}
-            <div className={`property-detail-facts grid grid-cols-2 gap-4 rounded-xl border border-border bg-card p-5 sm:p-6 ${property.property_type === 'plot' ? '' : 'sm:grid-cols-4'}`}>
+            <div className={`property-detail-facts grid grid-cols-2 gap-4 rounded-xl border border-border bg-card p-5 sm:p-6 ${property.property_type === 'plot' ? '' : property.property_type === 'commercial' ? 'sm:grid-cols-3' : 'sm:grid-cols-4'}`}>
               {(property.property_type === 'plot'
                 ? [
                     { icon: Maximize, label: 'Area', value: formatArea(property.area_sqft, property.area_unit) },
                     { icon: Home, label: 'Land type', value: propertyTypeLabel('plot', property.land_type) },
+                  ]
+                : property.property_type === 'commercial'
+                ? [
+                    { icon: Maximize, label: 'Area', value: formatArea(property.area_sqft, property.area_unit) },
+                    { icon: Bath, label: 'Bathrooms', value: property.bathrooms ?? '—' },
+                    { icon: Sofa, label: 'Furnishing', value: property.furnishing ? humanize(property.furnishing) : '—' },
                   ]
                 : [
                     { icon: BedDouble, label: 'Bedrooms', value: property.bedrooms ?? '—' },

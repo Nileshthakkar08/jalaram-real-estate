@@ -115,11 +115,11 @@ export default function AdminPropertyPage() {
                   <Section title="Listing">
                     <p className="whitespace-pre-line text-sm text-muted-foreground">{p.description}</p>
                     <dl className="mt-4">
-                      <DetailRow label="Purpose / type">{p.listing_purpose} · {propertyTypeLabel(p.property_type, p.land_type)}</DetailRow>
+                      <DetailRow label="Purpose / type">{p.listing_purpose ?? 'Not confirmed'} · {propertyTypeLabel(p.property_type, p.land_type)}</DetailRow>
                       <DetailRow label="Price">{formatPrice(p.price, p.listing_purpose)}</DetailRow>
                       <DetailRow label="Locality">{p.locality?.name}</DetailRow>
                       <DetailRow label="Public location">{p.public_address}</DetailRow>
-                      <DetailRow label="Area / BHK">{formatArea(p.area_sqft, p.area_unit)}{p.property_type !== 'plot' && ` · ${p.bedrooms ?? '—'} BHK`}</DetailRow>
+                      <DetailRow label="Area / BHK">{formatArea(p.area_sqft, p.area_unit)}{p.property_type && p.property_type !== 'plot' && p.property_type !== 'commercial' && ` · ${p.bedrooms ?? '—'} BHK`}</DetailRow>
                       <DetailRow label="Amenities">{p.amenities?.map((a) => a.name).join(', ') || '—'}</DetailRow>
                     </dl>
                   </Section>

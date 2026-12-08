@@ -17,15 +17,17 @@ const TYPE_NOUN: Record<string, string> = {
   independent_house: 'houses',
   villa: 'villas',
   plot: 'plots',
+  commercial: 'commercial-shops',
 };
 const NOUN_TYPE: Record<string, string> = Object.fromEntries(Object.entries(TYPE_NOUN).map(([t, n]) => [n, t]));
+const TYPE_LABEL: Record<string, string> = { commercial: 'Commercial Shops' };
 
-const SLUG_PATTERN = /^(?:([1-5])-bhk-)?(flats|houses|villas|plots|properties)-for-(rent|sale)-in-(?:([a-z0-9]+(?:-[a-z0-9]+)*)-)?ahmedabad$/;
+const SLUG_PATTERN = /^(?:([1-5])-bhk-)?(flats|houses|villas|plots|commercial-shops|properties)-for-(rent|sale)-in-(?:([a-z0-9]+(?:-[a-z0-9]+)*)-)?ahmedabad$/;
 
 /** Plots have no bedrooms, so a BHK filter never applies to them. */
 function normalise(filters: PathFilters): PathFilters {
   const type = filters.type && TYPE_NOUN[filters.type] ? filters.type : undefined;
-  const bhk = type !== 'plot' && filters.bhk && /^[1-5]$/.test(filters.bhk) ? filters.bhk : undefined;
+  const bhk = type !== 'plot' && type !== 'commercial' && filters.bhk && /^[1-5]$/.test(filters.bhk) ? filters.bhk : undefined;
   const locality = filters.locality && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(filters.locality) ? filters.locality : undefined;
   return { locality, bhk, type };
 }
@@ -35,7 +37,7 @@ export function listingPath(purpose: Purpose, filters: PathFilters): string {
   const { locality, bhk, type } = normalise(filters);
   if (!locality && !bhk && !type) return purpose === 'sale' ? '/buy' : '/rent';
 
-  const noun = type ? TYPE_NOUN[type] : 'properties';
+  const noun = type ? TYPE_LABEL[type] ?? TYPE_NOUN[type] : 'properties';
   return `/${bhk ? `${bhk}-bhk-` : ''}${noun}-for-${purpose}-in-${locality ? `${locality}-` : ''}ahmedabad`;
 }
 
@@ -74,7 +76,7 @@ export function facetsOf(listing: ListingFacets): PathFilters {
   const bedrooms = listing.bedrooms ?? 0;
   return {
     locality: listing.locality?.slug,
-    bhk: listing.property_type !== 'plot' && bedrooms > 0 ? String(Math.min(bedrooms, 5)) : undefined,
+    bhk: listing.property_type !== 'plot' && listing.property_type !== 'commercial' && bedrooms > 0 ? String(Math.min(bedrooms, 5)) : undefined,
     type: listing.property_type,
   };
 }

@@ -2,7 +2,7 @@ export type UserRole = 'owner' | 'team_member' | 'admin';
 export type Permission = 'leads.view_all' | 'leads.assign' | 'properties.moderate' | 'finance.manage';
 
 export type ListingPurpose = 'sale' | 'rent';
-export type PropertyType = 'apartment' | 'independent_house' | 'villa' | 'plot';
+export type PropertyType = 'apartment' | 'independent_house' | 'villa' | 'plot' | 'commercial';
 export type FurnishingStatus = 'unfurnished' | 'semi_furnished' | 'fully_furnished';
 export type ListingStatus = 'draft' | 'pending' | 'published' | 'rejected' | 'unavailable' | 'expired' | 'closed' | 'suspended';
 
@@ -118,19 +118,19 @@ export interface ManagedProperty {
   slug: string;
   title: string;
   description: string;
-  listing_purpose: ListingPurpose;
-  property_type: PropertyType;
+  listing_purpose: ListingPurpose | null;
+  property_type: PropertyType | null;
   land_type?: string | null;
-  locality_id: number;
-  locality?: { id: number; name: string; slug: string };
-  public_address: string;
+  locality_id: number | null;
+  locality?: { id: number; name: string; slug: string } | null;
+  public_address: string | null;
   private_address: string | null;
   pincode: string | null;
-  price: Money;
+  price: Money | null;
   security_deposit: Money | null;
   maintenance_charges: Money | null;
   price_negotiable: boolean;
-  area_sqft: number;
+  area_sqft: number | null;
   area_unit?: string;
   bedrooms: number | null;
   bathrooms: number | null;

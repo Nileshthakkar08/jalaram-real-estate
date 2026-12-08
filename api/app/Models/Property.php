@@ -18,7 +18,7 @@ class Property extends Model
 
     public const STATUSES = ['draft', 'pending', 'published', 'rejected', 'unavailable', 'expired', 'closed', 'suspended'];
 
-    public const TYPES = ['apartment', 'independent_house', 'villa', 'plot'];
+    public const TYPES = ['apartment', 'independent_house', 'villa', 'plot', 'commercial'];
 
     public const PURPOSES = ['sale', 'rent'];
 
@@ -92,6 +92,12 @@ class Property extends Model
     {
         return $query->where('properties.status', 'published')
             ->where(fn (Builder $q) => $q->whereNull('properties.expires_at')->orWhere('properties.expires_at', '>', now()))
+            ->whereNotNull('properties.listing_purpose')
+            ->whereNotNull('properties.property_type')
+            ->whereNotNull('properties.locality_id')
+            ->whereNotNull('properties.public_address')
+            ->where('properties.price', '>=', 1000)
+            ->where('properties.area_sqft', '>=', 50)
             ->whereHas('owner', fn (Builder $q) => $q->where('is_active', true));
     }
 
@@ -109,6 +115,12 @@ class Property extends Model
         return $this->status === 'published'
             && ! $this->trashed()
             && ($this->expires_at === null || $this->expires_at->isFuture())
+            && $this->listing_purpose !== null
+            && $this->property_type !== null
+            && $this->locality_id !== null
+            && filled($this->public_address)
+            && (float) $this->price >= 1000
+            && (int) $this->area_sqft >= 50
             && (bool) $this->owner?->is_active;
     }
 

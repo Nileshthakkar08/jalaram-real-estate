@@ -114,12 +114,12 @@ export default function TeamPropertyPage() {
                 </Section>
                 <Section title="Listing">
                   <dl>
-                    <DetailRow label="Type">{propertyTypeLabel(p.property_type, p.land_type)} · {p.listing_purpose}</DetailRow>
+                    <DetailRow label="Type">{propertyTypeLabel(p.property_type, p.land_type)} · {p.listing_purpose ?? 'Not confirmed'}</DetailRow>
                     <DetailRow label={p.listing_purpose === 'rent' ? 'Rent' : 'Asking'}>{formatPrice(p.price, p.listing_purpose)}{p.price_negotiable && ' (negotiable)'}</DetailRow>
                     {p.security_deposit && <DetailRow label="Deposit">{formatPrice(p.security_deposit)}</DetailRow>}
                     <DetailRow label="Locality">{p.locality?.name}</DetailRow>
                     <DetailRow label="Public location">{p.public_address}</DetailRow>
-                    <DetailRow label="Area / BHK">{formatArea(p.area_sqft, p.area_unit)}{p.property_type !== 'plot' && ` · ${p.bedrooms ?? '—'} BHK`}</DetailRow>
+                    <DetailRow label="Area / BHK">{formatArea(p.area_sqft, p.area_unit)}{p.property_type && p.property_type !== 'plot' && p.property_type !== 'commercial' && ` · ${p.bedrooms ?? '—'} BHK`}</DetailRow>
                     <DetailRow label="Furnishing">{humanize(p.furnishing)}</DetailRow>
                     <DetailRow label="Published">{formatDate(p.published_at)}</DetailRow>
                     <DetailRow label="Expires">{formatDate(p.expires_at)}</DetailRow>

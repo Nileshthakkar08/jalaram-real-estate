@@ -1,4 +1,5 @@
-export function formatPrice(price: number | string, listingType?: string): string {
+export function formatPrice(price: number | string | null | undefined, listingType?: string | null): string {
+  if (price === null || price === undefined || price === '') return 'Price not supplied';
   const formatted = new Intl.NumberFormat('en-IN', {
     style: 'currency',
     currency: 'INR',
@@ -29,7 +30,7 @@ export function formatPriceShort(price: number | string): string {
 }
 
 /** Card/list price: compact for sale, monthly for rent. */
-export function listingPrice(price: number | string | null | undefined, purpose: string): string {
+export function listingPrice(price: number | string | null | undefined, purpose: string | null | undefined): string {
   const amount = Number(price);
   if (price === null || price === undefined || price === '' || !Number.isFinite(amount) || amount <= 0) {
     return 'Price on request';
@@ -102,7 +103,8 @@ export function humanize(value: string | null | undefined): string {
 }
 
 /** For land, the kind of land when known ("Agricultural land"), else "Plot / Land". */
-export function propertyTypeLabel(type: string, landType?: string | null): string {
+export function propertyTypeLabel(type: string | null | undefined, landType?: string | null): string {
+  if (!type) return 'Type not confirmed';
   if (type === 'plot' && landType) {
     const land = LAND_TYPES.find((t) => t.value === landType);
     if (land) return land.label;
@@ -112,6 +114,7 @@ export function propertyTypeLabel(type: string, landType?: string | null): strin
     independent_house: 'Independent House',
     villa: 'Villa',
     plot: 'Plot / Land',
+    commercial: 'Commercial Shop',
   };
   return labels[type] ?? type;
 }
@@ -203,6 +206,7 @@ export const PROPERTY_TYPES = [
   { value: 'independent_house', label: 'Independent House' },
   { value: 'villa', label: 'Villa' },
   { value: 'plot', label: 'Plot / Land' },
+  { value: 'commercial', label: 'Commercial Shop' },
 ];
 
 export const LAND_TYPES = [
@@ -227,14 +231,16 @@ export function areaInUnit(sqft: number, unit: string | null | undefined): numbe
 }
 
 /** Compact form for cards: "1,305 sq ft", "145 var" or "10 acres". */
-export function formatAreaShort(sqft: number, unit?: string | null): string {
+export function formatAreaShort(sqft: number | null | undefined, unit?: string | null): string {
+  if (sqft === null || sqft === undefined || sqft <= 0) return 'Area not confirmed';
   const u = areaUnit(unit);
   if (u.value === 'sqft') return `${sqft.toLocaleString('en-IN')} sq ft`;
   return `${areaInUnit(sqft, u.value).toLocaleString('en-IN')} ${u.value === 'sqyd' ? 'var' : u.label}`;
 }
 
 /** "1,305 sq ft", or "145 var (1,305 sq ft)" / "10 acres (4,35,600 sq ft)" when entered in another unit. */
-export function formatArea(sqft: number, unit?: string | null): string {
+export function formatArea(sqft: number | null | undefined, unit?: string | null): string {
+  if (sqft === null || sqft === undefined || sqft <= 0) return 'Area not confirmed';
   const inSqft = `${sqft.toLocaleString('en-IN')} sq ft`;
   const u = areaUnit(unit);
   if (u.value === 'sqft') return inSqft;
