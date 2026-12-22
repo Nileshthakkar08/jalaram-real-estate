@@ -1,0 +1,252 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Mark tower floors · AAPNU HOMES</title>
+<!--
+  Floor marking tool for the "Choose Your Floor" tower.
+  Open this file in a browser (double-click it, or serve the project folder). It loads
+  ../public/photos/tower.png by default; use "Open image" for another photo.
+
+  1. Start at the TOP of the building. Click points along the roof line, left to right.
+  2. Press Enter to finish that line and start the next (the next floor boundary down).
+  3. Keep going down to the bottom of the lowest floor. Every two consecutive lines = one floor.
+  4. Set "Lowest floor level", then Copy JSON (or Download) and save it as
+     public/tower/floors.json.
+
+  Keys: Enter = finish line · Backspace / Ctrl+Z = undo last point · Esc = cancel current line.
+  Coordinates are recorded in the photo's original pixels, so the result is independent of
+  how large the image appears on screen.
+-->
+<style>
+  :root { --forest: #063d2c; --gold: #c5a45a; --ivory: #f7f6f1; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 14px/1.45 system-ui, sans-serif; background: #0e1714; color: var(--ivory); }
+  header { position: sticky; top: 0; z-index: 2; display: flex; flex-wrap: wrap; gap: .5rem 1rem; align-items: center; padding: .7rem 1rem; background: var(--forest); box-shadow: 0 4px 18px rgba(0,0,0,.4); }
+  h1 { margin: 0 1rem 0 0; font-size: 1rem; color: var(--gold); letter-spacing: .04em; }
+  button, label.btn { display: inline-flex; align-items: center; gap: .35rem; padding: .45rem .8rem; border: 1px solid rgba(197,164,90,.6); border-radius: 999px; background: transparent; color: var(--ivory); font: inherit; cursor: pointer; }
+  button:hover, label.btn:hover { background: rgba(255,255,255,.08); }
+  button.primary { background: var(--gold); color: var(--forest); font-weight: 700; border-color: var(--gold); }
+  input[type=number] { width: 4.5rem; padding: .35rem .5rem; border-radius: 8px; border: 1px solid rgba(197,164,90,.6); background: #0b231c; color: var(--ivory); font: inherit; }
+  .status { margin-left: auto; font-size: .85rem; color: rgba(247,246,241,.8); }
+  main { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 1rem; padding: 1rem; }
+  @media (max-width: 900px) { main { grid-template-columns: 1fr; } }
+  .stage { position: relative; align-self: start; }
+  .stage img { display: block; width: 100%; height: auto; user-select: none; }
+  .stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; cursor: crosshair; }
+  aside { display: grid; gap: .8rem; align-content: start; }
+  .card { padding: .9rem; border-radius: 12px; background: #13221d; border: 1px solid rgba(197,164,90,.25); }
+  .card h2 { margin: 0 0 .5rem; font-size: .8rem; letter-spacing: .14em; text-transform: uppercase; color: var(--gold); }
+  ol { margin: 0; padding-left: 1.2rem; max-height: 40vh; overflow: auto; font-size: .82rem; }
+  textarea { width: 100%; min-height: 9rem; border-radius: 8px; border: 1px solid rgba(197,164,90,.4); background: #0b1612; color: var(--ivory); font: 12px/1.4 ui-monospace, monospace; padding: .5rem; }
+  kbd { padding: 0 .3rem; border-radius: 4px; background: #24352f; font-size: .8em; }
+  .toast { position: fixed; right: 1rem; bottom: 1rem; padding: .6rem .9rem; border-radius: 10px; background: var(--gold); color: var(--forest); font-weight: 700; opacity: 0; transition: opacity .2s; }
+  .toast.show { opacity: 1; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Mark tower floors</h1>
+  <label class="btn">Open image <input id="file" type="file" accept="image/*" hidden /></label>
+  <button id="finish" title="Enter">Finish line ⏎</button>
+  <button id="undo" title="Backspace / Ctrl+Z">Undo point</button>
+  <button id="clear">Clear all</button>
+  <label>Lowest floor level <input id="level" type="number" value="5" min="0" step="1" /></label>
+  <button id="copy" class="primary">Copy JSON</button>
+  <button id="download">Download floors.json</button>
+  <span class="status" id="status"></span>
+</header>
+<main>
+  <div class="stage" id="stage">
+    <img id="photo" src="../public/photos/tower.png" alt="Tower photograph to mark" />
+    <canvas id="canvas"></canvas>
+  </div>
+  <aside>
+    <div class="card">
+      <h2>How to mark</h2>
+      Start at the <strong>top</strong> of the building. Click along each floor boundary from left to right, then press <kbd>Enter</kbd> for the next line down. Two consecutive lines make one floor. <kbd>Backspace</kbd> undoes the last point, <kbd>Esc</kbd> drops the line you are drawing.
+    </div>
+    <div class="card">
+      <h2>Lines</h2>
+      <ol id="list"></ol>
+    </div>
+    <div class="card">
+      <h2>Load existing floors.json</h2>
+      <textarea id="json" placeholder='Paste floors.json here and press Load, to view or extend it'></textarea>
+      <div style="display:flex;gap:.5rem;margin-top:.5rem"><button id="load">Load</button><label class="btn">Load file <input id="jsonFile" type="file" accept="application/json,.json" hidden /></label></div>
+    </div>
+  </aside>
+</main>
+<div class="toast" id="toast"></div>
+<script>
+(() => {
+  const img = document.getElementById('photo');
+  const canvas = document.getElementById('canvas');
+  const ctx = canvas.getContext('2d');
+  const status = document.getElementById('status');
+  const list = document.getElementById('list');
+  const levelInput = document.getElementById('level');
+  const toast = document.getElementById('toast');
+
+  /** Finished lines and the one being drawn, in original image pixels. */
+  let lines = [];
+  let current = [];
+  let hover = null;
+
+  const natural = () => [img.naturalWidth || 1, img.naturalHeight || 1];
+
+  function toImage(e) {
+    const r = canvas.getBoundingClientRect();
+    const [w, h] = natural();
+    return [Math.round(((e.clientX - r.left) / r.width) * w), Math.round(((e.clientY - r.top) / r.height) * h)];
+  }
+
+  function resize() {
+    const r = img.getBoundingClientRect();
+    const dpr = window.devicePixelRatio || 1;
+    canvas.width = Math.round(r.width * dpr);
+    canvas.height = Math.round(r.height * dpr);
+    draw();
+  }
+
+  function draw() {
+    const [w, h] = natural();
+    const sx = canvas.width / w;
+    const sy = canvas.height / h;
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    const path = (pts) => {
+      ctx.beginPath();
+      pts.forEach(([x, y], i) => (i ? ctx.lineTo(x * sx, y * sy) : ctx.moveTo(x * sx, y * sy)));
+    };
+    // Floors: the band between consecutive lines.
+    for (let i = 0; i + 1 < lines.length; i++) {
+      const band = [...lines[i], ...[...lines[i + 1]].reverse()];
+      path(band);
+      ctx.closePath();
+      ctx.fillStyle = i % 2 ? 'rgba(255,190,90,.22)' : 'rgba(90,200,255,.18)';
+      ctx.fill();
+      const levels = lines.length - 1;
+      const level = Number(levelInput.value || 0) + (levels - 1 - i);
+      const ys = band.map((p) => p[1]);
+      const xs = band.map((p) => p[0]);
+      ctx.fillStyle = '#fff';
+      ctx.font = `${Math.max(11, 12 * (canvas.width / 1400))}px system-ui`;
+      ctx.fillText(`L${level}`, (Math.max(...xs) + 8) * sx, ((Math.min(...ys) + Math.max(...ys)) / 2) * sy + 4);
+    }
+    ctx.lineWidth = Math.max(1.5, canvas.width / 900);
+    lines.forEach((l) => { path(l); ctx.strokeStyle = '#ff4d4d'; ctx.stroke(); });
+    if (current.length) {
+      path(hover ? [...current, hover] : current);
+      ctx.strokeStyle = '#ffd166';
+      ctx.setLineDash([6, 4]);
+      ctx.stroke();
+      ctx.setLineDash([]);
+    }
+    [...lines.flat(), ...current].forEach(([x, y]) => {
+      ctx.beginPath();
+      ctx.arc(x * sx, y * sy, Math.max(2.5, canvas.width / 600), 0, Math.PI * 2);
+      ctx.fillStyle = '#fff';
+      ctx.fill();
+    });
+    renderList();
+  }
+
+  function renderList() {
+    list.innerHTML = '';
+    lines.forEach((l, i) => {
+      const li = document.createElement('li');
+      li.textContent = `${i === 0 ? 'Top' : 'Line ' + (i + 1)}: ${l.length} points`;
+      list.appendChild(li);
+    });
+    if (current.length) {
+      const li = document.createElement('li');
+      li.textContent = `Drawing: ${current.length} points (Enter to finish)`;
+      li.style.color = '#ffd166';
+      list.appendChild(li);
+    }
+    const floors = Math.max(0, lines.length - 1);
+    status.textContent = `${lines.length} lines · ${floors} floor${floors === 1 ? '' : 's'}${floors ? ` (levels ${levelInput.value}–${Number(levelInput.value) + floors - 1})` : ''}`;
+  }
+
+  function finishLine() {
+    if (current.length < 2) return flash('A line needs at least two points');
+    lines.push(current);
+    current = [];
+    draw();
+  }
+  function undo() {
+    if (current.length) current.pop();
+    else if (lines.length) current = lines.pop();
+    draw();
+  }
+  function json() {
+    return JSON.stringify({ image: natural(), firstLevel: Number(levelInput.value || 0), lines });
+  }
+  function flash(text) {
+    toast.textContent = text;
+    toast.classList.add('show');
+    clearTimeout(flash.t);
+    flash.t = setTimeout(() => toast.classList.remove('show'), 1600);
+  }
+  function load(text) {
+    try {
+      const data = JSON.parse(text);
+      if (!Array.isArray(data.lines)) throw new Error('No "lines" array');
+      const [w, h] = natural();
+      if (Array.isArray(data.image) && (data.image[0] !== w || data.image[1] !== h)) {
+        flash(`Note: marked on a ${data.image[0]}×${data.image[1]} image; this one is ${w}×${h}`);
+      }
+      lines = data.lines;
+      current = [];
+      if (typeof data.firstLevel === 'number') levelInput.value = data.firstLevel;
+      draw();
+      flash(`Loaded ${lines.length} lines`);
+    } catch (err) {
+      flash('Could not read that JSON: ' + err.message);
+    }
+  }
+
+  canvas.addEventListener('click', (e) => { current.push(toImage(e)); draw(); });
+  canvas.addEventListener('mousemove', (e) => { hover = toImage(e); if (current.length) draw(); });
+  canvas.addEventListener('mouseleave', () => { hover = null; draw(); });
+  window.addEventListener('keydown', (e) => {
+    if (e.target instanceof HTMLTextAreaElement || e.target instanceof HTMLInputElement) return;
+    if (e.key === 'Enter') { e.preventDefault(); finishLine(); }
+    else if (e.key === 'Backspace' || (e.key.toLowerCase() === 'z' && (e.ctrlKey || e.metaKey))) { e.preventDefault(); undo(); }
+    else if (e.key === 'Escape') { current = []; draw(); }
+  });
+  document.getElementById('finish').onclick = finishLine;
+  document.getElementById('undo').onclick = undo;
+  document.getElementById('clear').onclick = () => { if (confirm('Remove every line?')) { lines = []; current = []; draw(); } };
+  levelInput.oninput = draw;
+  document.getElementById('copy').onclick = async () => {
+    if (current.length >= 2) finishLine();
+    try { await navigator.clipboard.writeText(json()); flash('floors.json copied'); }
+    catch { document.getElementById('json').value = json(); flash('Copied into the box below (clipboard blocked)'); }
+  };
+  document.getElementById('download').onclick = () => {
+    if (current.length >= 2) finishLine();
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([json()], { type: 'application/json' }));
+    a.download = 'floors.json';
+    a.click();
+    URL.revokeObjectURL(a.href);
+  };
+  document.getElementById('load').onclick = () => load(document.getElementById('json').value);
+  document.getElementById('jsonFile').onchange = async (e) => { const f = e.target.files[0]; if (f) load(await f.text()); };
+  document.getElementById('file').onchange = (e) => {
+    const f = e.target.files[0];
+    if (!f) return;
+    img.src = URL.createObjectURL(f);
+    lines = [];
+    current = [];
+  };
+  img.addEventListener('load', resize);
+  img.addEventListener('error', () => flash('Could not load ../public/photos/tower.png. Use "Open image".'));
+  new ResizeObserver(resize).observe(img);
+  if (img.complete && img.naturalWidth) resize();
+})();
+</script>
+</body>
+</html>

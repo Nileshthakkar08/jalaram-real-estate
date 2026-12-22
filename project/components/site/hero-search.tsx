@@ -35,6 +35,11 @@ export function HeroSearch({
   const [locality, setLocality] = useState('');
   const [localitySearch, setLocalitySearch] = useState('');
   const [localityDialogOpen, setLocalityDialogOpen] = useState(false);
+  // Controlled so only what the visitor picked is sent (a hidden native select would fall back
+  // to its first option).
+  const [type, setType] = useState('');
+  const [budget, setBudget] = useState('');
+  const [bhk, setBhk] = useState('');
   const selectedLocality = localities.find((item) => item.slug === locality)?.name;
   const matchingLocalities = useMemo(() => localities.filter((item) => item.name.toLowerCase().includes(localitySearch.trim().toLowerCase())), [localities, localitySearch]);
 
@@ -44,19 +49,14 @@ export function HeroSearch({
   const submit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
 
-    const fd = new FormData(e.currentTarget);
-
-    const value = (key: string) =>
-      String(fd.get(key) ?? '') || undefined;
-
     const path = listingPath(purpose, {
-      locality: value('locality'),
-      bhk: value('bhk'),
-      type: value('type'),
+      locality: locality || undefined,
+      bhk: bhk || undefined,
+      type: type || undefined,
     });
 
     const params = new URLSearchParams();
-    const [min, max] = String(fd.get('budget') ?? '').split('-');
+    const [min, max] = budget.split('-');
 
     if (min && min !== '0') {
       params.set('min_price', min);
@@ -100,7 +100,10 @@ export function HeroSearch({
             type="button"
             role="radio"
             aria-checked={purpose === 'sale'}
-            onClick={() => setPurpose('sale')}
+            onClick={() => {
+              if (purpose !== 'sale') setBudget('');
+              setPurpose('sale');
+            }}
             className={cn(
               'home-search-purpose-button',
               purpose === 'sale' && 'is-active'
@@ -113,7 +116,10 @@ export function HeroSearch({
             type="button"
             role="radio"
             aria-checked={purpose === 'rent'}
-            onClick={() => setPurpose('rent')}
+            onClick={() => {
+              if (purpose !== 'rent') setBudget('');
+              setPurpose('rent');
+            }}
             className={cn(
               'home-search-purpose-button',
               purpose === 'rent' && 'is-active'
@@ -131,8 +137,7 @@ export function HeroSearch({
             LOCATION
           </label>
 
-          <input type="hidden" name="locality" value={locality} />
-          <div className="hidden sm:block">
+                    <div className="hidden sm:block">
           <SearchableSelect id="hero-locality" value={locality} onValueChange={setLocality} placeholder="Any locality" searchPlaceholder="Search Ahmedabad localities…" options={localities.map((item) => ({ value: item.slug, label: item.name }))} className="home-search-select-trigger" />
           </div>
           <button type="button" className="home-search-mobile-locality sm:hidden" aria-label="Search localities" onClick={() => setLocalityDialogOpen(true)}>
@@ -161,7 +166,7 @@ export function HeroSearch({
             PROPERTY TYPE
           </label>
 
-          <Select name="type" defaultValue="">
+          <Select value={type} onValueChange={setType}>
             <SelectTrigger id="hero-type" className="home-search-select-trigger" aria-label="Choose property type">
               <SelectValue placeholder="All property types" />
             </SelectTrigger>
@@ -181,7 +186,7 @@ export function HeroSearch({
             {purpose === 'rent' ? 'MONTHLY RENT' : 'YOUR BUDGET'}
           </label>
 
-          <Select name="budget" defaultValue="" key={purpose}>
+          <Select value={budget} onValueChange={setBudget} key={purpose}>
             <SelectTrigger id="hero-budget" className="home-search-select-trigger" aria-label={purpose === 'rent' ? 'Choose monthly rent range' : 'Choose your budget'}>
               <SelectValue placeholder="Any budget" />
             </SelectTrigger>
@@ -203,7 +208,7 @@ export function HeroSearch({
             BEDROOMS
           </label>
 
-          <Select name="bhk" defaultValue="">
+          <Select value={bhk} onValueChange={setBhk}>
             <SelectTrigger id="hero-bhk" className="home-search-select-trigger" aria-label="Choose bedrooms">
               <SelectValue placeholder="Any BHK" />
             </SelectTrigger>
@@ -233,7 +238,7 @@ export function HeroSearch({
           className="home-search-submit"
         >
           <Search aria-hidden="true" />
-          <span>Explore Properties</span>
+          <span>Search Properties</span>
         </button>
       </div>
     </form>

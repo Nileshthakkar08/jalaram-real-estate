@@ -6,9 +6,12 @@ import { FeaturedPropertyCarousel } from '@/components/site/featured-property-ca
 import { PremiumServicesSection } from '@/components/site/premium-services-section';
 import { BUSINESS, businessJsonLd, publicSiteUrl } from '@/lib/business';
 import { serverApi } from '@/lib/server-api';
-import { AnimatedPropertyHero } from '@/components/site/animated-property-hero';
-import { ScrollReveal } from '@/components/site/scroll-reveal';
+import { HomeSearchSection } from '@/components/site/home-search-section';
 import { MobileHomeExplore } from '@/components/site/mobile-home-explore';
+import { ScrollReveal } from '@/components/site/scroll-reveal';
+import { HomeCityHero } from '@/components/home-quest/home-city-hero';
+import { TowerExperience } from '@/components/home-tower/tower-experience';
+import { findRoomPhotos } from '@/components/home-tower/room-photos.server';
 import { listingApiQuery } from '@/lib/listing-query';
 import { PROPERTY_TYPES } from '@/lib/format';
 import {
@@ -122,6 +125,7 @@ const benefits = [
 ];
 
 export default async function HomePage() {
+  const roomPhotos = findRoomPhotos();
   const propertyTourVideoAvailable = existsSync(join(process.cwd(), 'public', 'videos', 'property-tour.mp4'));
   const {
     explore,
@@ -132,6 +136,8 @@ export default async function HomePage() {
     settings,
     premiumServices,
   } = await getHomepageData();
+  // The 3D city needs only these fields; localities with listings become its areas.
+  const cityLocalities = allLocalities.map(({ slug, name, listing_count, properties_count }) => ({ slug, name, listing_count, properties_count }));
 
   return (
     <PublicLayout>
@@ -144,54 +150,34 @@ export default async function HomePage() {
         }}
       />
 
+      {/* Phones and tablets have their own h1 in the listings feed. */}
+      <h1 className="sr-only desktop-home-heading">{BUSINESS.name}: explore Ahmedabad in 3D and find the right property, area by area</h1>
+
+      {/* Opening screen on every device: the full 3D city, which the visitor can minimize. */}
+      <HomeCityHero localities={cityLocalities} />
+
+      {/* Phones and tablets: the city, then the listings feed with its own search. */}
       <MobileHomeExplore initial={explore ?? null} initialQuery={exploreQuery} localities={allLocalities} />
 
+      {/* Desktop: tower, search and the rest of the homepage. */}
       <div className="desktop-home-content">
-    <AnimatedPropertyHero localities={allLocalities} />
+      {/* Choose Your Floor: interactive tower directly below the city. */}
+      <TowerExperience rooms={roomPhotos} />
+
+      {/* Property search: the existing search form, on its own without a photographic hero. */}
+      <HomeSearchSection localities={allLocalities} />
 
       <ScrollReveal variant="up">
         <section className="home-section home-desktop-featured container-mw container-px" aria-labelledby="homepage-featured-title">
           <div className="home-section-head">
             <div>
               <span className="home-kicker">HANDPICKED BY AAPNU HOMES</span>
-              <h2 id="homepage-featured-title">Featured Properties</h2>
-              <p>Explore handpicked properties worth discovering.</p>
+              <h2 id="homepage-featured-title">Find a place worth calling home.</h2>
+              <p>Selected listings from AAPNU HOMES, with verified details and real photographs.</p>
             </div>
             <Link href="/featured" className="home-text-link">View all properties <ArrowRight className="h-4 w-4" /></Link>
           </div>
           <FeaturedPropertyCarousel properties={featured} />
-        </section>
-      </ScrollReveal>
-
-      <ScrollReveal variant="up">
-        <section className="home-section home-desktop-property-types" aria-labelledby="property-types-title">
-          <div className="container-mw container-px">
-            <div className="home-section-head">
-              <div>
-                <span className="home-kicker">FIND THE RIGHT FIT</span>
-                <h2 id="property-types-title">Explore Properties by Type</h2>
-                <p>Browse homes and land by the property type you have in mind.</p>
-              </div>
-              <Link href="/properties" className="home-text-link">All properties <ArrowRight className="h-4 w-4" /></Link>
-            </div>
-            <div className="property-type-discovery-grid">
-              {PROPERTY_TYPES.map((type, index) => {
-                const property = explore?.data.find((item) => item.property_type === type.value);
-                const image = property?.cover_image?.url || (index % 2 === 0 ? '/images/services/ahmedabad-residence-exterior.jpg' : '/images/services/contemporary-villa-exterior.jpg');
-                const descriptions: Record<string, string> = {
-                  apartment: 'Comfortable city living, with the right layout for your next move.',
-                  independent_house: 'More room to make a home your own.',
-                  villa: 'Discover spacious homes with a little more privacy.',
-                  plot: 'Explore land for your future plans.',
-                };
-                return <Link key={type.value} href={`/properties?type=${type.value}`} className="property-type-discovery-card">
-                  <Image src={image} alt={property ? `${type.label} property in Ahmedabad` : ''} aria-hidden={!property} fill sizes="(max-width: 1200px) 50vw, 25vw" />
-                  <span className="property-type-discovery-shade" />
-                  <span className="property-type-discovery-copy"><small>EXPLORE BY TYPE</small><strong>{type.value === 'plot' ? 'Plots & Land' : type.label.endsWith('House') ? 'Independent Houses' : `${type.label}s`}</strong><span>{descriptions[type.value]}</span><i>Explore homes <ArrowRight aria-hidden="true" /></i></span>
-                </Link>;
-              })}
-            </div>
-          </div>
         </section>
       </ScrollReveal>
 
@@ -264,10 +250,81 @@ export default async function HomePage() {
         </ScrollReveal>
       )}
 
-      <div className="desktop-home-services">
-        <PremiumServicesSection catalog={premiumServices} propertyTourVideoAvailable={propertyTourVideoAvailable} />
-      </div>
+      <PremiumServicesSection catalog={premiumServices} propertyTourVideoAvailable={propertyTourVideoAvailable} />
 
+
+      {/* WHY AAPNU */}
+      <section className="home-benefits">
+        <div className="container-mw container-px benefits-layout">
+        <ScrollReveal variant="left">
+          <div className="benefits-intro">
+            <span className="home-kicker">
+              WHY CHOOSE AAPNU HOMES
+            </span>
+
+            <h2>Here for every step of your move.</h2>
+
+            <p>
+              {BUSINESS.name} is a managed real estate service. Your enquiry
+              comes to our team, and we coordinate the property conversation
+              from there.
+            </p>
+
+            <Link href="/about" className="home-text-link">
+              Get to know us
+              <ArrowRight className="h-4 w-4" />
+            </Link>
+          </div>
+        </ScrollReveal>
+        <ScrollReveal variant="right" delay={150}>
+
+          <div className="benefit-list">
+            {benefits.map(({ title, description }) => (
+              <div className="benefit-row" key={title}>
+                <CheckCircle2 className="h-5 w-5" />
+                <div>
+                  <h3>{title}</h3>
+                  <p>{description}</p>
+                </div>
+              </div>
+            ))}
+          </div>
+        </ScrollReveal>
+        </div>
+      </section>
+
+
+      <ScrollReveal variant="up">
+        <section className="home-section home-desktop-property-types" aria-labelledby="property-types-title">
+          <div className="container-mw container-px">
+            <div className="home-section-head">
+              <div>
+                <span className="home-kicker">FIND THE RIGHT FIT</span>
+                <h2 id="property-types-title">Explore Properties by Type</h2>
+                <p>Browse homes and land by the property type you have in mind.</p>
+              </div>
+              <Link href="/properties" className="home-text-link">All properties <ArrowRight className="h-4 w-4" /></Link>
+            </div>
+            <div className="property-type-discovery-grid">
+              {PROPERTY_TYPES.map((type, index) => {
+                const property = explore?.data.find((item) => item.property_type === type.value);
+                const image = property?.cover_image?.url || (index % 2 === 0 ? '/images/services/ahmedabad-residence-exterior.jpg' : '/images/services/contemporary-villa-exterior.jpg');
+                const descriptions: Record<string, string> = {
+                  apartment: 'Comfortable city living, with the right layout for your next move.',
+                  independent_house: 'More room to make a home your own.',
+                  villa: 'Discover spacious homes with a little more privacy.',
+                  plot: 'Explore land for your future plans.',
+                };
+                return <Link key={type.value} href={`/properties?type=${type.value}`} className="property-type-discovery-card">
+                  <Image src={image} alt={property ? `${type.label} property in Ahmedabad` : ''} aria-hidden={!property} fill sizes="(max-width: 1200px) 50vw, 25vw" />
+                  <span className="property-type-discovery-shade" />
+                  <span className="property-type-discovery-copy"><small>EXPLORE BY TYPE</small><strong>{type.value === 'plot' ? 'Plots & Land' : type.label.endsWith('House') ? 'Independent Houses' : `${type.label}s`}</strong><span>{descriptions[type.value]}</span><i>Explore homes <ArrowRight aria-hidden="true" /></i></span>
+                </Link>;
+              })}
+            </div>
+          </div>
+        </section>
+      </ScrollReveal>
 
       {/* HOW IT WORKS */}
       <ScrollReveal variant="up">
@@ -309,46 +366,6 @@ export default async function HomePage() {
         </div>
       </section>
 </ScrollReveal>
-      {/* WHY AAPNU */}
-      <section className="home-benefits">
-        <div className="container-mw container-px benefits-layout">
-        <ScrollReveal variant="left">
-          <div className="benefits-intro">
-            <span className="home-kicker">
-              LOCAL KNOWLEDGE. PERSONAL SERVICE.
-            </span>
-
-            <h2>Here for every step of your move.</h2>
-
-            <p>
-              {BUSINESS.name} is a managed real estate service. Your enquiry
-              comes to our team, and we coordinate the property conversation
-              from there.
-            </p>
-
-            <Link href="/about" className="home-text-link">
-              Get to know us
-              <ArrowRight className="h-4 w-4" />
-            </Link>
-          </div>
-        </ScrollReveal>
-        <ScrollReveal variant="right" delay={150}>
-
-          <div className="benefit-list">
-            {benefits.map(({ title, description }) => (
-              <div className="benefit-row" key={title}>
-                <CheckCircle2 className="h-5 w-5" />
-                <div>
-                  <h3>{title}</h3>
-                  <p>{description}</p>
-                </div>
-              </div>
-            ))}
-          </div>
-        </ScrollReveal>
-        </div>
-      </section>
-
       {/* PROPERTY OWNER CTA */}
     <ScrollReveal variant="scale">
       <section className="owner-cta container-mw container-px">

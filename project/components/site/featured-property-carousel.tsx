@@ -8,10 +8,11 @@ type Props = {
   properties: PublicProperty[];
 };
 
+/** Featured listings from the API (up to six); a calm empty state when there are none. */
 export function FeaturedPropertyCarousel({ properties }: Props) {
-  const property = properties?.[0];
+  const shown = (properties ?? []).slice(0, 6);
 
-  if (!property) {
+  if (shown.length === 0) {
     return (
       <div className="featured-empty">
         <div className="featured-empty-icon">
@@ -35,12 +36,11 @@ export function FeaturedPropertyCarousel({ properties }: Props) {
 
   return (
     <div className="featured-carousel">
-      <div className="featured-grid featured-count-1">
+      <div className={`featured-grid featured-count-${Math.min(shown.length, 3)}`}>
         <div className="featured-properties-list">
-          <PropertyCard
-            property={property}
-            className="featured-property-card"
-          />
+          {shown.map((property) => (
+            <PropertyCard key={property.id} property={property} className="featured-property-card" />
+          ))}
         </div>
       </div>
     </div>

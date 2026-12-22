@@ -503,13 +503,6 @@
   .property-mobile-enquiry { position: fixed; z-index: 55; right: 0; bottom: calc(64px + env(safe-area-inset-bottom)); left: 0; border-top: 1px solid #e5e9e3; padding: 9px 16px; background: rgb(255 255 255 / 96%); backdrop-filter: blur(12px); }
   .property-detail-page { padding-bottom: 160px; }
   .listing-filter-sheet { max-height: 90dvh !important; overflow-y: auto; padding-bottom: calc(22px + env(safe-area-inset-bottom)); }
-  .cinematic-property-hero { padding-top: 26px; }
-  .cinematic-hero-content { min-height: 255px; }
-  .cinematic-hero-copy { padding-top: 12px; }
-  .cinematic-hero-copy h1 { margin-top: 16px; font-size: clamp(36px, 10vw, 48px); }
-  .cinematic-hero-copy > p { max-width: 34rem; margin-top: 11px; font-size: 12px; line-height: 1.55; }
-  .cinematic-hero-link, .cinematic-hero-bottom { display: none; }
-  .cinematic-hero-search-wrap { margin-top: 0; }
   .home-search-premium { padding: 18px; }
   .home-search-top { gap: 12px; margin-bottom: 14px; }
   .home-search-intro h2 { margin-top: 5px; font-size: 22px; }
@@ -535,9 +528,6 @@
 }
 
 @media (max-width: 480px) {
-  .cinematic-property-hero { padding-inline: 12px; }
-  .cinematic-hero-content { min-height: 235px; }
-  .cinematic-hero-eyebrow { font-size: 7px; }
   .home-search-premium { padding: 15px 12px; }
   .home-search-purpose-button { min-height: 40px; font-size: 11px; }
   .home-search-fields { grid-template-columns: minmax(0, 1fr); }
@@ -1225,7 +1215,6 @@
   }
 }
 
-
 /* ==========================================
    AAPNU HOMES — ANIMATED PROPERTY HERO
 ========================================== */
@@ -1630,7 +1619,6 @@
   }
 }
 
-
 /* =========================================
    AAPNU HOMES — FULL WIDTH ANIMATED HERO
 ========================================= */
@@ -1970,7 +1958,6 @@
     transform: translateX(-50%);
   }
 }
-
 
 /* =====================================================
    AAPNU HOMES — HOMEPAGE SEARCH REDESIGN
@@ -2829,238 +2816,6 @@
 }
 
 /* =====================================================
-   AAPNU HOMES — CINEMATIC PROPERTY HERO
-===================================================== */
-
-.cinematic-property-hero {
-  position: relative;
-  isolation: isolate;
-  width: 100vw;
-  max-width: 100vw;
-  min-height: 790px;
-  min-height: min(900px, 100svh);
-  margin-left: calc(50% - 50vw);
-  margin-right: calc(50% - 50vw);
-  overflow: hidden;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  padding: 100px clamp(20px, 7vw, 110px) 28px;
-  background: #17251e;
-  color: white;
-}
-
-.cinematic-hero-background {
-  position: absolute;
-  z-index: -3;
-  inset: 0;
-  background-image:
-    url("https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?auto=format&fit=crop&w=2200&q=90");
-  background-position: center 48%;
-  background-size: cover;
-  transform: scale(1.13);
-  animation: cinematic-background-reveal 2s cubic-bezier(.2,.7,.2,1) forwards;
-}
-
-.cinematic-hero-overlay {
-  position: absolute;
-  z-index: -2;
-  inset: 0;
-  background:
-    linear-gradient(
-      90deg,
-      rgb(12 27 20 / 83%) 0%,
-      rgb(12 27 20 / 65%) 42%,
-      rgb(12 27 20 / 20%) 100%
-    ),
-    linear-gradient(
-      0deg,
-      rgb(12 27 20 / 75%) 0%,
-      transparent 38%
-    );
-}
-
-.cinematic-hero-content {
-  position: relative;
-  z-index: 1;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  width: 100%;
-  min-height: 470px;
-}
-
-.cinematic-hero-copy {
-  width: min(760px, 75%);
-  animation: cinematic-copy-reveal 1.1s .25s both;
-}
-
-.cinematic-hero-eyebrow {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  color: #e0c58b;
-  font-size: 10px;
-  font-weight: 800;
-  letter-spacing: .2em;
-}
-
-.cinematic-hero-copy h1 {
-  margin-top: 27px;
-  color: #fff;
-  font-family: var(--font-playfair), Georgia, serif;
-  font-size: clamp(55px, 8vw, 112px);
-  font-weight: 400;
-  letter-spacing: -.055em;
-  line-height: .98;
-}
-
-.cinematic-hero-copy h1 span {
-  color: #fff;
-}
-
-.cinematic-hero-copy h1 em {
-  color: #dfc38b;
-  font-weight: 400;
-}
-
-.cinematic-hero-copy > p {
-  max-width: 540px;
-  margin-top: 25px;
-  color: rgb(255 255 255 / 83%);
-  font-size: clamp(14px, 1.3vw, 17px);
-  line-height: 1.85;
-}
-
-.cinematic-hero-link {
-  display: inline-flex;
-  align-items: center;
-  gap: 13px;
-  margin-top: 29px;
-  padding-bottom: 9px;
-  border-bottom: 1px solid #dfc38b;
-  color: white;
-  font-size: 12px;
-  font-weight: 750;
-  letter-spacing: .08em;
-  text-decoration: none;
-  transition: gap .25s ease, color .25s ease;
-}
-
-.cinematic-hero-link:hover {
-  gap: 21px;
-  color: #dfc38b;
-}
-
-.cinematic-hero-stamp {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  margin-top: 130px;
-  margin-right: 2vw;
-  color: rgb(255 255 255 / 85%);
-  font-family: var(--font-playfair), Georgia, serif;
-  font-size: clamp(25px, 3vw, 42px);
-  line-height: .98;
-  letter-spacing: -.03em;
-  animation: cinematic-stamp-reveal 1.2s .8s both;
-}
-
-.cinematic-hero-stamp i {
-  width: 50px;
-  height: 1px;
-  margin: 19px 0 13px;
-  background: #dfc38b;
-}
-
-.cinematic-hero-stamp small {
-  color: #dfc38b;
-  font-family: inherit;
-  font-size: 9px;
-  font-weight: 700;
-  letter-spacing: .18em;
-}
-
-.cinematic-hero-search-wrap {
-  position: relative;
-  z-index: 4;
-  width: 100%;
-  max-width: 1500px;
-  margin: 35px auto 0;
-  animation: cinematic-search-reveal 1s 1s both;
-}
-
-.cinematic-property-hero .home-search-premium {
-  border: 0;
-  box-shadow: 0 22px 70px rgb(0 0 0 / 20%);
-}
-
-.cinematic-hero-bottom {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  margin-top: 24px;
-  color: rgb(255 255 255 / 70%);
-  font-size: 9px;
-  font-weight: 750;
-  letter-spacing: .18em;
-}
-
-.cinematic-hero-bottom-line {
-  width: 38px;
-  height: 1px;
-  background: #c5a45a;
-}
-
-/* Hero entrance animations */
-
-@keyframes cinematic-background-reveal {
-  from {
-    transform: scale(1.13);
-    filter: brightness(.65);
-  }
-  to {
-    transform: scale(1);
-    filter: brightness(1);
-  }
-}
-
-@keyframes cinematic-copy-reveal {
-  from {
-    opacity: 0;
-    transform: translateY(55px);
-    clip-path: inset(0 0 100% 0);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-    clip-path: inset(0 0 0 0);
-  }
-}
-
-@keyframes cinematic-stamp-reveal {
-  from {
-    opacity: 0;
-    transform: translateX(35px);
-  }
-  to {
-    opacity: 1;
-    transform: translateX(0);
-  }
-}
-
-@keyframes cinematic-search-reveal {
-  from {
-    opacity: 0;
-    transform: translateY(35px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-/* =====================================================
    WORDPRESS-STYLE SCROLL REVEALS
 ===================================================== */
 
@@ -3109,104 +2864,9 @@
   transition-delay: 360ms;
 }
 
-/* =====================================================
-   MOBILE HERO
-===================================================== */
-
-@media (max-width: 700px) {
-  .cinematic-property-hero {
-    min-height: auto;
-    padding: 76px 16px 22px;
-  }
-
-  .cinematic-hero-background {
-    background-position: 58% center;
-  }
-
-  .cinematic-hero-overlay {
-    background:
-      linear-gradient(
-        90deg,
-        rgb(12 27 20 / 79%) 0%,
-        rgb(12 27 20 / 54%) 100%
-      ),
-      linear-gradient(
-        0deg,
-        rgb(12 27 20 / 85%) 0%,
-        transparent 60%
-      );
-  }
-
-  .cinematic-hero-content {
-    min-height: 420px;
-    align-items: flex-start;
-  }
-
-  .cinematic-hero-copy {
-    width: 100%;
-    padding-top: 35px;
-  }
-
-  .cinematic-hero-eyebrow {
-    font-size: 8px;
-    letter-spacing: .12em;
-  }
-
-  .cinematic-hero-copy h1 {
-    margin-top: 24px;
-    font-size: clamp(48px, 13vw, 70px);
-    line-height: 1;
-  }
-
-  .cinematic-hero-copy > p {
-    max-width: 350px;
-    margin-top: 19px;
-    font-size: 13px;
-    line-height: 1.75;
-  }
-
-  .cinematic-hero-stamp {
-    display: none;
-  }
-
-  .cinematic-hero-link {
-    margin-top: 22px;
-    font-size: 10px;
-  }
-
-  .cinematic-hero-search-wrap {
-    margin-top: 22px;
-  }
-
-  .cinematic-property-hero .home-search-premium {
-    padding: 20px 15px;
-  }
-
-  .cinematic-hero-bottom {
-    justify-content: center;
-    gap: 8px;
-    margin-top: 20px;
-    font-size: 7px;
-    letter-spacing: .1em;
-  }
-
-  .cinematic-hero-bottom-line {
-    width: 18px;
-  }
-}
-
 /* Reduced motion */
 
 @media (prefers-reduced-motion: reduce) {
-  .cinematic-hero-background,
-  .cinematic-hero-copy,
-  .cinematic-hero-stamp,
-  .cinematic-hero-search-wrap {
-    animation: none !important;
-    transform: none !important;
-    clip-path: none !important;
-    filter: none !important;
-  }
 
   [data-scroll-reveal] {
     opacity: 1;
@@ -4930,7 +4590,6 @@
 /* Final mobile overrides follow the existing page-specific styles. */
 @media (max-width: 1023px) {
   .mobile-home-explore { display: block; }
-  .cinematic-property-hero { display: none; }
   .mobile-home-explore-inner { max-width: 720px; margin: 0 auto; padding: 18px 16px 26px; }
   .mobile-explore-eyebrow { color: #777b73; font-size: 9px; font-weight: 700; letter-spacing: .22em; }
   .mobile-home-explore h1 { margin-top: 5px; color: #1d293b; font-family: var(--font-inter), sans-serif; font-size: 26px; font-weight: 750; letter-spacing: -.045em; line-height: 1.16; }
@@ -4993,7 +4652,6 @@
 /* Consistent app shell and compact page patterns across every public route. */
 .mobile-home-featured { display: none; }
 @media (max-width: 1023px) {
-  .desktop-home-content { display: none; }
   .mobile-home-explore { display: block; }
   .mobile-home-featured { display: block; max-width: 720px; margin: 0 auto; padding: 4px 16px 28px; }
   .mobile-home-featured-heading { display: flex; align-items: end; justify-content: space-between; gap: 10px; margin: 6px 0 11px; }
@@ -5128,13 +4786,6 @@
 }
 
 @media (max-width: 1023px) {
-  .cinematic-property-hero { padding-top: 26px; }
-  .cinematic-hero-content { min-height: 255px; }
-  .cinematic-hero-copy { padding-top: 12px; }
-  .cinematic-hero-copy h1 { margin-top: 16px; font-size: clamp(36px, 10vw, 48px); }
-  .cinematic-hero-copy > p { max-width: 34rem; margin-top: 11px; font-size: 12px; line-height: 1.55; }
-  .cinematic-hero-link, .cinematic-hero-bottom { display: none; }
-  .cinematic-hero-search-wrap { margin-top: 0; }
   .home-search-premium { padding: 18px; }
   .home-search-top { gap: 12px; margin-bottom: 14px; }
   .home-search-intro h2 { margin-top: 5px; font-size: 22px; }
@@ -5147,19 +4798,14 @@
   .home-search-bottom { align-items: center; flex-direction: row; gap: 10px; margin-top: 12px; }
   .home-search-bottom > p { display: none; }
   .home-search-submit { width: 100%; min-width: 0; min-height: 48px; }
-  .cinematic-hero-background { background-image: url("https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?auto=format&fit=crop&w=1000&q=75"); transform: none; animation: none; }
 }
 @media (max-width: 700px) {
-  .cinematic-hero-content { min-height: 245px; }
   .home-search-fields { grid-template-columns: minmax(0, 1fr); }
   .home-search-field { padding: 10px 12px; }
   .home-search-field + .home-search-field, .home-search-field:nth-child(3), .home-search-field:nth-child(4) { border-top: 1px solid #e7e7df; border-left: 0; }
   .home-search-field-hint { display: none; }
 }
 @media (max-width: 480px) {
-  .cinematic-property-hero { padding-inline: 12px; }
-  .cinematic-hero-content { min-height: 230px; }
-  .cinematic-hero-eyebrow { font-size: 7px; }
   .home-search-premium { padding: 15px 12px; }
   .home-search-purpose-button { min-height: 40px; font-size: 11px; }
   .listing-experience { padding-bottom: 24px; }
@@ -5300,12 +4946,12 @@
 }
 
 /* Desktop-only homepage type discovery cards. */
-@media (min-width: 1024px) {
+/* Homepage featured and property-type sections. */
   .home-desktop-featured { padding-top: 72px; padding-bottom: 76px; }
   .home-desktop-property-types { padding: 74px 0 82px; background: #f7f6f1; }
   .home-desktop-property-types .home-section-head { margin-bottom: 28px; }
   .home-desktop-property-types .home-section-head h2 { margin-top: 8px; font-size: clamp(32px, 3.2vw, 44px); }
-  .property-type-discovery-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 18px; }
+  .property-type-discovery-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 18px; }
   .property-type-discovery-card { position: relative; display: flex; min-width: 0; min-height: 310px; align-items: flex-end; overflow: hidden; border-radius: 10px; background: #dce7e0; color: #fff; isolation: isolate; }
   .property-type-discovery-card > img { z-index: -2; object-fit: cover; transition: transform .35s ease; }
   .property-type-discovery-card:hover > img { transform: scale(1.035); }
@@ -5316,8 +4962,35 @@
   .property-type-discovery-copy > span { color: rgb(255 255 255 / 84%); font-size: 12px; line-height: 1.6; }
   .property-type-discovery-copy i { display: inline-flex; align-items: center; gap: 8px; margin-top: 4px; color: #fff; font-size: 11px; font-style: normal; font-weight: 750; }
   .property-type-discovery-copy i svg { width: 15px; height: 15px; color: #dfc38b; }
-}
+/* (applies at every width; smaller screens adjust below) */
 @media (min-width: 1024px) and (max-width: 1279px) {
   .property-type-discovery-grid { gap: 12px; }
   .property-type-discovery-card { min-height: 270px; }
+}
+
+/* Homepage property search: the search form on its own ivory band, no photographic hero. */
+.home-search-section { padding: clamp(56px, 7vw, 104px) 0 clamp(40px, 5vw, 72px); background: #f7f6f1; scroll-margin-top: 80px; }
+.home-search-section-inner { max-width: 1240px; }
+.home-search-section .home-search-premium { border: 1px solid #e6e1d2; border-radius: 22px; background: #fff; box-shadow: 0 1px 0 rgb(255 255 255 / 80%) inset, 0 24px 60px -28px rgb(23 35 31 / 28%), 0 2px 8px rgb(23 35 31 / 4%); }
+@media (max-width: 1023px) {
+  .home-search-section { padding: 40px 0 28px; scroll-margin-top: 56px; }
+  .home-search-section .home-search-premium { border-radius: 18px; }
+}
+
+/* Homepage sections on tablets and phones (these were desktop-only before the 3D homepage). */
+@media (max-width: 1023px) {
+  .home-desktop-featured { padding-top: 48px; padding-bottom: 40px; }
+  .home-desktop-property-types { padding: 48px 0 52px; }
+  .property-type-discovery-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .property-type-discovery-card { min-height: 240px; }
+  .property-type-discovery-copy { padding: 18px 16px; }
+}
+@media (max-width: 560px) {
+  .property-type-discovery-grid { grid-template-columns: minmax(0, 1fr); }
+  .property-type-discovery-card { min-height: 200px; }
+}
+
+/* Phones and tablets show the 3D city and the listings feed; the rest of the homepage is desktop-only. */
+@media (max-width: 1023px) {
+  .desktop-home-content, .desktop-home-heading { display: none; }
 }

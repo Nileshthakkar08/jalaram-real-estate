@@ -1,0 +1,354 @@
+/* Choose Your Floor: forest #063D2C, ivory #F7F6F1, champagne gold #D8BE84 / #C5A45A. */
+
+.tw-section {
+  --tw-forest: #063d2c;
+  --tw-ivory: #f7f6f1;
+  --tw-gold: #d8be84;
+  --tw-gold-deep: #c5a45a;
+  --tw-panel-h: 0px;
+  position: relative;
+  overflow: hidden;
+  height: calc(100vh - 80px);
+  height: calc(100svh - 80px);
+  min-height: 640px;
+  scroll-margin-top: 80px;
+  background: #0b1f3a;
+  color: var(--tw-ivory);
+  isolation: isolate;
+}
+
+/* The photo always covers the section; the frame keeps the photo's proportions so the SVG
+   outlines stay locked to it at every size. */
+.tw-viewport { position: absolute; inset: 0; container-type: size; overflow: hidden; }
+.tw-camera { position: absolute; inset: 0; will-change: transform; }
+.tw-frame {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: max(100cqw, calc(100cqh * 1.7768));
+  transform: translate(-50%, -50%);
+}
+.tw-photo { display: block; width: 100%; height: 100%; user-select: none; -webkit-user-drag: none; }
+.tw-floors { position: absolute; inset: 0; width: 100%; height: 100%; }
+
+.tw-floor {
+  fill: rgba(0, 0, 0, 0);
+  stroke: transparent;
+  cursor: pointer;
+  transition: fill 260ms ease, stroke 260ms ease, filter 260ms ease;
+}
+/* Only the chosen floor lights up: warm gold, added to the photo's own window light. */
+.tw-floor[data-active='true'] {
+  fill: url(#tw-glow);
+  stroke: rgba(255, 222, 160, 0.95);
+  stroke-width: 1.4;
+  mix-blend-mode: screen;
+  filter: drop-shadow(0 0 10px rgba(255, 186, 90, 0.85)) drop-shadow(0 0 26px rgba(255, 170, 70, 0.45));
+}
+.tw-floor[data-selected='true']:not([data-active='true']) { stroke: rgba(255, 222, 160, 0.55); stroke-width: 1; stroke-dasharray: 6 5; }
+.tw-section[data-phase='entering'] .tw-floors, .tw-section[data-phase='leaving'] .tw-floors { pointer-events: none; }
+
+.tw-floor-label {
+  position: absolute;
+  transform: translateY(-50%);
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.3rem;
+  padding: 0.3rem 0.65rem;
+  border-radius: 999px;
+  background: rgba(6, 61, 44, 0.82);
+  color: var(--tw-ivory);
+  font: 700 0.95rem/1 var(--font-inter), system-ui, sans-serif;
+  box-shadow: 0 0 0 1px rgba(216, 190, 132, 0.7), 0 10px 24px -10px rgba(0, 0, 0, 0.6);
+  backdrop-filter: blur(8px);
+  pointer-events: none;
+  white-space: nowrap;
+  transition: top 220ms ease, left 220ms ease;
+}
+.tw-floor-label span { font-size: 0.62rem; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: var(--tw-gold); }
+
+/* Soft vignette: keeps text and panel legible without dimming the tower. */
+.tw-shade {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(90deg, rgba(4, 22, 40, 0.55) 0%, rgba(4, 22, 40, 0) 32%, rgba(4, 22, 40, 0) 64%, rgba(4, 22, 40, 0.45) 100%),
+    linear-gradient(180deg, rgba(4, 22, 40, 0.25) 0%, rgba(4, 22, 40, 0) 22%);
+}
+
+/* Intro */
+.tw-intro { position: absolute; left: clamp(1.25rem, 4vw, 4rem); top: clamp(1.5rem, 7vh, 4.5rem); max-width: 25rem; z-index: 2; transition: opacity 400ms; }
+.tw-section[data-phase]:not([data-phase='tower']) .tw-intro { opacity: 0; }
+.tw-kicker { display: inline-flex; align-items: center; gap: 0.5rem; font: 700 0.7rem/1 var(--font-inter), sans-serif; letter-spacing: 0.22em; color: var(--tw-gold); }
+.tw-kicker svg { width: 15px; height: 15px; }
+.tw-intro h2 { margin-top: 0.9rem; font-family: var(--font-playfair), Georgia, serif; font-size: clamp(2rem, 3.6vw, 3.4rem); font-weight: 500; line-height: 1.05; color: #fff; text-shadow: 0 2px 24px rgba(0, 0, 0, 0.35); }
+.tw-intro h2 em { color: var(--tw-gold); font-style: italic; }
+.tw-intro-text { margin-top: 0.9rem; max-width: 21rem; font-size: 0.95rem; line-height: 1.6; color: rgba(247, 246, 241, 0.85); }
+
+/* Frosted-glass floor panel */
+.tw-panel {
+  position: absolute;
+  right: clamp(1rem, 4vw, 4rem);
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 3;
+  width: 19.5rem;
+  padding: 1.4rem 1.4rem 1.1rem;
+  border-radius: 22px;
+  background: linear-gradient(160deg, rgba(10, 40, 34, 0.62), rgba(6, 30, 26, 0.48));
+  box-shadow: inset 0 0 0 1px rgba(216, 190, 132, 0.35), 0 30px 60px -24px rgba(0, 0, 0, 0.65);
+  backdrop-filter: blur(18px) saturate(1.2);
+  -webkit-backdrop-filter: blur(18px) saturate(1.2);
+  transition: opacity 400ms, transform 400ms;
+}
+.tw-panel[data-hidden='true'] { opacity: 0; pointer-events: none; transform: translateY(-50%) translateX(16px); }
+.tw-panel-eyebrow { font: 700 0.7rem/1 var(--font-inter), sans-serif; letter-spacing: 0.22em; text-transform: uppercase; color: var(--tw-gold); }
+.tw-panel-main { margin-top: 1rem; display: grid; gap: 1rem; }
+.tw-level { display: flex; align-items: baseline; gap: 0.6rem; }
+.tw-level-label { font-size: 0.75rem; letter-spacing: 0.16em; text-transform: uppercase; color: rgba(247, 246, 241, 0.7); }
+.tw-level-number { font-family: var(--font-playfair), Georgia, serif; font-size: 4rem; line-height: 0.9; color: #fff; font-variant-numeric: lining-nums tabular-nums; }
+.tw-facts { display: grid; gap: 0.6rem; }
+.tw-facts div { display: flex; justify-content: space-between; gap: 1rem; padding-bottom: 0.55rem; border-bottom: 1px solid rgba(216, 190, 132, 0.18); }
+.tw-facts dt { font-size: 0.78rem; color: rgba(247, 246, 241, 0.65); }
+.tw-facts dd { font-size: 0.92rem; font-weight: 600; text-align: right; color: #fff; }
+.tw-facts .tw-price { font-family: var(--font-playfair), Georgia, serif; font-size: 1.25rem; color: var(--tw-gold); }
+.tw-facts dd[data-available='false'] { color: #f0a48f; }
+.tw-facts dd[data-available='true'] { color: #9fdcb7; }
+
+.tw-slider { margin-top: 1.1rem; display: flex; align-items: center; gap: 0.6rem; font-size: 0.72rem; color: rgba(247, 246, 241, 0.6); }
+.tw-slider input { flex: 1; accent-color: var(--tw-gold-deep); height: 28px; cursor: pointer; }
+.tw-enter {
+  margin-top: 1rem;
+  display: inline-flex;
+  width: 100%;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 48px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #e3c98f, #c5a45a);
+  color: var(--tw-forest);
+  font: 700 0.92rem/1 var(--font-inter), sans-serif;
+  letter-spacing: 0.02em;
+  box-shadow: 0 10px 26px -10px rgba(197, 164, 90, 0.9);
+  transition: transform 150ms, filter 150ms;
+}
+.tw-enter:hover { transform: translateY(-1px); filter: brightness(1.05); }
+.tw-enter:disabled { opacity: 0.6; cursor: default; transform: none; }
+.tw-enter svg { width: 17px; height: 17px; }
+.tw-note { margin-top: 0.8rem; font-size: 0.68rem; line-height: 1.45; color: rgba(247, 246, 241, 0.55); }
+.tw-section :where(button, input, [tabindex]):focus-visible { outline: 2px solid var(--tw-gold); outline-offset: 3px; }
+
+/* Transition flash */
+.tw-flash {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  pointer-events: none;
+  opacity: 0;
+  visibility: hidden;
+  background: radial-gradient(60% 60% at 50% 50%, rgba(255, 236, 196, 1) 0%, rgba(240, 200, 130, 0.9) 45%, rgba(197, 164, 90, 0.6) 100%);
+}
+
+/* Apartment */
+.tw-inside { position: absolute; inset: 0; z-index: 4; background: #1b140d; opacity: 0; visibility: hidden; }
+.tw-room-box { position: absolute; inset: 0; overflow: hidden; touch-action: pan-y; animation: tw-fade 600ms ease; }
+.tw-room-box[data-draggable='true'] { cursor: grab; }
+.tw-room-box[data-dragging='true'] { cursor: grabbing; }
+@keyframes tw-fade { from { opacity: 0; } }
+.tw-room-drift { position: absolute; inset: 0; transform-origin: 50% 55%; }
+.tw-room-pan { position: absolute; left: 0; display: flex; will-change: transform; }
+.tw-room-pan img { display: block; flex: none; max-width: none; user-select: none; -webkit-user-drag: none; }
+.tw-room-hint {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.5rem 0.9rem;
+  border-radius: 999px;
+  background: rgba(6, 30, 26, 0.55);
+  backdrop-filter: blur(10px);
+  color: #fff;
+  font: 600 0.8rem/1 var(--font-inter), sans-serif;
+  pointer-events: none;
+  animation: tw-hint 3.2s ease 0.8s forwards;
+  opacity: 0;
+}
+.tw-room-hint svg { width: 16px; height: 16px; }
+@keyframes tw-hint { 0% { opacity: 0; } 15%, 75% { opacity: 1; } 100% { opacity: 0; } }
+
+.tw-inside-top {
+  position: absolute;
+  inset: 1rem 1rem auto;
+  z-index: 2;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+  pointer-events: none;
+}
+.tw-inside-top > * { pointer-events: auto; }
+.tw-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 44px;
+  padding: 0 1.1rem 0 0.9rem;
+  border-radius: 999px;
+  background: rgba(6, 30, 26, 0.6);
+  color: #fff;
+  font: 700 0.85rem/1 var(--font-inter), sans-serif;
+  box-shadow: inset 0 0 0 1px rgba(216, 190, 132, 0.55);
+  backdrop-filter: blur(14px);
+  transition: background 150ms;
+}
+.tw-back:hover { background: rgba(6, 61, 44, 0.85); }
+.tw-back svg { width: 17px; height: 17px; color: var(--tw-gold); }
+.tw-inside-chip {
+  display: grid;
+  gap: 0.15rem;
+  padding: 0.55rem 0.9rem;
+  border-radius: 14px;
+  background: rgba(6, 30, 26, 0.55);
+  backdrop-filter: blur(14px);
+  font-size: 0.85rem;
+  color: #fff;
+  text-align: right;
+}
+.tw-inside-chip strong { color: var(--tw-gold); }
+.tw-inside-chip span { font-size: 0.66rem; letter-spacing: 0.12em; text-transform: uppercase; color: rgba(247, 246, 241, 0.6); }
+
+.tw-rooms {
+  position: absolute;
+  left: 50%;
+  bottom: 1.25rem;
+  z-index: 2;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 0.35rem;
+  max-width: calc(100% - 2rem);
+  overflow-x: auto;
+  padding: 0.35rem;
+  border-radius: 999px;
+  background: rgba(6, 30, 26, 0.55);
+  backdrop-filter: blur(16px);
+  box-shadow: inset 0 0 0 1px rgba(216, 190, 132, 0.35);
+  scrollbar-width: none;
+}
+.tw-rooms button {
+  flex: none;
+  min-height: 40px;
+  padding: 0 1rem;
+  border-radius: 999px;
+  color: rgba(247, 246, 241, 0.85);
+  font: 600 0.84rem/1 var(--font-inter), sans-serif;
+  transition: background 200ms, color 200ms;
+}
+.tw-rooms button:hover { color: #fff; background: rgba(255, 255, 255, 0.08); }
+.tw-rooms button[aria-pressed='true'] { background: linear-gradient(180deg, #e3c98f, #c5a45a); color: var(--tw-forest); }
+
+/* ---------- Phones and tablets ---------- */
+@media (max-width: 1023px) {
+  .tw-section {
+    --tw-panel-h: 168px;
+    height: calc(100vh - 56px - 64px);
+    height: calc(100svh - 56px - 64px - env(safe-area-inset-bottom));
+    min-height: 520px;
+    scroll-margin-top: 56px;
+  }
+  /* The photo sits above the bottom panel, sized so the whole tower stays in view. */
+  /* Size the photo to the space above the panel; the viewport stays full height so the zoom
+     into an apartment fills the whole screen. */
+  .tw-frame { top: 0; transform: translateX(-50%); width: max(100cqw, calc((100cqh - var(--tw-panel-h)) * 1.7768)); }
+  .tw-intro { display: none; }
+  .tw-shade { background: linear-gradient(180deg, rgba(4, 22, 40, 0) 70%, rgba(4, 22, 40, 0.5) 100%); }
+  /* Inside the tower's right edge, so it never runs off a narrow screen. */
+  .tw-floor-label { font-size: 0.8rem; padding: 0.25rem 0.5rem; transform: translate(calc(-100% - 22px), -50%); }
+
+  .tw-panel {
+    left: 0;
+    right: 0;
+    top: auto;
+    bottom: 0;
+    transform: none;
+    width: auto;
+    height: var(--tw-panel-h);
+    padding: 0.85rem 1rem 0.7rem;
+    border-radius: 20px 20px 0 0;
+    background: linear-gradient(180deg, rgba(8, 36, 31, 0.96), rgba(6, 30, 26, 0.98));
+  }
+  .tw-panel[data-hidden='true'] { transform: translateY(16px); }
+  .tw-panel-eyebrow { display: none; }
+  .tw-panel-main { margin-top: 0; grid-template-columns: auto 1fr; align-items: center; gap: 0.9rem; }
+  .tw-level { flex-direction: column; align-items: flex-start; gap: 0.1rem; }
+  .tw-level-label { font-size: 0.62rem; }
+  .tw-level-number { font-size: 2.6rem; }
+  .tw-facts { gap: 0.25rem; }
+  .tw-facts div { padding-bottom: 0.2rem; border: 0; }
+  .tw-facts div:nth-child(3) { display: none; }
+  .tw-facts dt { font-size: 0.7rem; }
+  .tw-facts dd { font-size: 0.85rem; }
+  .tw-facts .tw-price { font-size: 1.05rem; }
+  .tw-slider { margin-top: 0.4rem; }
+  .tw-enter { margin-top: 0.35rem; min-height: 42px; }
+  .tw-note { display: none; }
+
+  .tw-inside-top { inset: 0.75rem 0.75rem auto; }
+  .tw-inside-chip { font-size: 0.75rem; }
+  .tw-rooms { bottom: 0.75rem; }
+}
+@media (max-width: 1023px) and (min-width: 640px) {
+  .tw-panel { left: 50%; right: auto; width: min(560px, 100%); transform: translateX(-50%); }
+  .tw-panel[data-hidden='true'] { transform: translate(-50%, 16px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tw-floor, .tw-floor-label, .tw-panel, .tw-intro { transition: none; }
+  .tw-room-box { animation: none; }
+}
+
+/* ---------- Selection, enter affordances, missing photo ---------- */
+.tw-floor-label-enter { pointer-events: auto; cursor: pointer; border: 0; }
+.tw-floor-label-enter em,
+.tw-floor-label-preview em { font-style: normal; font-size: 0.7rem; font-weight: 600; color: var(--tw-gold); margin-left: 0.2rem; }
+.tw-floor-label-enter:hover,
+.tw-floor-label-enter:focus-visible { background: rgba(6, 61, 44, 0.95); box-shadow: 0 0 0 1px var(--tw-gold), 0 0 22px rgba(255, 213, 138, 0.45); }
+.tw-floor-label-preview { background: rgba(4, 22, 40, 0.78); box-shadow: 0 0 0 1px rgba(216, 190, 132, 0.4), 0 10px 24px -10px rgba(0, 0, 0, 0.6); }
+
+button.tw-panel-main {
+  width: 100%;
+  padding: 0.75rem;
+  margin-left: -0.75rem;
+  margin-right: -0.75rem;
+  box-sizing: content-box;
+  border: 1px solid transparent;
+  border-radius: 16px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background 200ms ease, border-color 200ms ease;
+}
+button.tw-panel-main:hover:not(:disabled),
+button.tw-panel-main:focus-visible { background: rgba(216, 190, 132, 0.08); border-color: rgba(216, 190, 132, 0.35); outline: none; }
+button.tw-panel-main:disabled { cursor: default; }
+.tw-panel-go { display: inline-flex; align-items: center; gap: 0.35rem; font-size: 0.75rem; font-weight: 600; letter-spacing: 0.06em; color: var(--tw-gold); }
+.tw-panel-go svg { width: 0.9rem; height: 0.9rem; transition: transform 200ms ease; }
+button.tw-panel-main:hover .tw-panel-go svg { transform: translateX(3px); }
+
+.tw-room-missing { display: grid; place-items: center; background: radial-gradient(circle at 50% 40%, #1d3b33, #0a1e1a 70%); color: var(--tw-ivory); text-align: center; }
+.tw-room-missing svg { width: 2.4rem; height: 2.4rem; margin: 0 auto 0.75rem; color: var(--tw-gold); }
+.tw-room-missing p { font-family: var(--font-playfair), Georgia, serif; font-size: 1.6rem; }
+.tw-room-missing span { display: block; margin-top: 0.35rem; font-size: 0.85rem; color: rgba(247, 246, 241, 0.7); }
+
+@media (max-width: 1023px) {
+  button.tw-panel-main { padding: 0.35rem 0.5rem; margin-left: -0.5rem; margin-right: -0.5rem; }
+  .tw-panel-go { display: none; }
+  .tw-floor-label em { display: none; }
+  .tw-floor-label-enter em { display: inline; }
+}

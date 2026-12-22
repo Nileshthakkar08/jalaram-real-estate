@@ -1,0 +1,9 @@
+{
+  "/page": "app/page.js",
+  "/buy/page": "app/buy/page.js",
+  "/properties/page": "app/properties/page.js",
+  "/property/[slug]/page": "app/property/[slug]/page.js",
+  "/featured/page": "app/featured/page.js",
+  "/manifest.webmanifest/route": "app/manifest.webmanifest/route.js",
+  "/not-found": "app/not-found.js"
+}
