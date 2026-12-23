@@ -23,6 +23,7 @@ import { CityBoard } from './board';
 import { CityListings } from './listings';
 import { CityLandmarks } from './landmarks';
 import { LANDMARKS, type LandmarkId } from '@/lib/home-quest/landmarks';
+import { LabelDeclutter } from './label-declutter';
 import { CityZone, createZoneAssets, disposeZoneAssets } from './zone';
 
 export type CityCommand = { id: number; type: 'zoom-in' | 'zoom-out' | 'reset' };
@@ -66,8 +67,10 @@ function ScrollFriendlyControls() {
     const el = controls.domElement as HTMLElement | undefined;
     if (!el) return;
     const previousTouches = { ...controls.touches };
-    // One finger: leave it to the browser (scroll). Two fingers: turn and zoom.
-    controls.touches = { ONE: -1 as unknown as THREE.TOUCH, TWO: THREE.TOUCH.DOLLY_ROTATE };
+    // One finger: with touch-action pan-y the browser keeps vertical swipes (the page scrolls and
+    // the controls get pointercancel); sideways swipes reach the controls and turn the city.
+    // Two fingers: turn and zoom.
+    controls.touches = { ONE: THREE.TOUCH.ROTATE, TWO: THREE.TOUCH.DOLLY_ROTATE };
     el.style.touchAction = 'pan-y';
     // Runs before the controls' own wheel handler (capture phase on window): without Ctrl/⌘ the
     // controls skip the event and the page scrolls.
@@ -314,6 +317,7 @@ function Stage(props: CitySceneProps) {
       />
       <CameraRig zones={props.zones} selected={selected} focus={focus} command={props.command} reducedMotion={reducedMotion} />
       {props.scrollFriendly && <ScrollFriendlyControls />}
+      <LabelDeclutter />
       <ReadySignal onReady={onReady} />
     </CityLayoutProvider>
   );

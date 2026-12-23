@@ -3,7 +3,7 @@
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowRight, BedDouble, Box, Building2, ChevronRight, ChevronsDown, Compass, DoorOpen, Map as MapIcon, Maximize2, MapPin, Minimize2, Minus, Plus, RotateCcw, Share2, X } from 'lucide-react';
+import { ArrowRight, BedDouble, Box, Building2, ChevronRight, ChevronsDown, Compass, Map as MapIcon, Maximize2, MapPin, Minimize2, Minus, Plus, RotateCcw, X } from 'lucide-react';
 import { WebGLBoundary } from '@/components/three/webgl-boundary';
 import { canLoad3D, useInViewOnce, usePrefersReducedMotion } from '@/lib/three/capability';
 import { CHARACTER_LABEL, zoneById, zonesFromLocalities, type LocalityLike, type QuestZone, type ZoneId } from '@/lib/home-quest/zones';
@@ -27,12 +27,9 @@ import { CityHint } from './city-hint';
 import { LocatePanel } from './locate-panel';
 import { WelcomeIntent, rememberWelcome, shouldWelcome } from './welcome-intent';
 import { SellQuickForm } from './sell-quick-form';
-import { absoluteUrl, makeShareCard, shareDiscovery } from '@/lib/share';
 import { LandmarkCard } from './landmark-card';
 import { LANDMARKS, type LandmarkId } from '@/lib/home-quest/landmarks';
 
-// The interior tour (models, textures, its own canvas) loads only when a visitor opens it.
-const ApartmentTour = dynamic(() => import('./apartment-tour').then((m) => m.ApartmentTour), { ssr: false, loading: () => null });
 
 const AhmedabadCityScene = dynamic(() => import('@/components/three/city/ahmedabad-city-scene'), {
   ssr: false,
@@ -77,6 +74,26 @@ export function CityExplorer({ variant = 'card', onMinimize, localities }: Explo
   const stageRef = useRef<HTMLDivElement>(null);
   const inView = useInViewOnce(stageRef, '100px');
   const onScreen = useOnScreen(stageRef);
+  // Phones: publish where the top controls end (--hq-chrome), so the band behind them and the
+  // zoom buttons line up without fixed offsets. Measured on resize only, never per frame.
+  useEffect(() => {
+    const stage = stageRef.current;
+    if (!stage || typeof ResizeObserver === 'undefined') return;
+    const measure = () => {
+      const top = stage.getBoundingClientRect().top;
+      const parts = stage.querySelectorAll<HTMLElement>('.hq-stage-top, .hq-discover-search, .hq-discover-chips');
+      let bottom = 0;
+      parts.forEach((el) => {
+        if (el.offsetParent !== null) bottom = Math.max(bottom, el.getBoundingClientRect().bottom - top);
+      });
+      stage.style.setProperty('--hq-chrome', `${Math.round(bottom)}px`);
+    };
+    const observer = new ResizeObserver(measure);
+    observer.observe(stage);
+    stage.querySelectorAll('.hq-stage-top, .hq-discover').forEach((el) => observer.observe(el));
+    measure();
+    return () => observer.disconnect();
+  }, []);
   const reducedMotion = usePrefersReducedMotion();
   const { progress, update } = useQuestProgress();
 
@@ -87,7 +104,6 @@ export function CityExplorer({ variant = 'card', onMinimize, localities }: Explo
   const [hovered, setHovered] = useState<ZoneId | null>(null);
   const [command, setCommand] = useState<CityCommand | null>(null);
   const [fullscreen, setFullscreen] = useState(false);
-  const [tourZone, setTourZone] = useState<QuestZone | null>(null);
   const [selectedListing, setSelectedListing] = useState<number | null>(null);
   const [selectedLandmark, setSelectedLandmark] = useState<LandmarkId | null>(null);
   const [filters, setFilters] = useState<DiscoveryFilters>(EMPTY_FILTERS);
@@ -228,7 +244,6 @@ export function CityExplorer({ variant = 'card', onMinimize, localities }: Explo
     },
     [zones, select, view, sceneState]
   );
-  const closeTour = useCallback(() => setTourZone(null), []);
 
   const selectListing = useCallback(
     (listing: PlacedListing) => {
@@ -276,8 +291,14 @@ export function CityExplorer({ variant = 'card', onMinimize, localities }: Explo
 
   const zone = zoneById(zones, selected);
   const can3D = sceneState !== 'failed';
-  // The city canvas is unmounted during the interior tour so only one WebGL scene runs at a time.
-  const show3D = !tourZone && view === '3d' && (sceneState === 'loading' || sceneState === 'ready');
+  const zoomButtons = (
+    <>
+      <button type="button" className="hq-tool" onClick={() => send('zoom-in')} aria-label="Zoom in"><Plus aria-hidden="true" /></button>
+      <button type="button" className="hq-tool" onClick={() => send('zoom-out')} aria-label="Zoom out"><Minus aria-hidden="true" /></button>
+      <button type="button" className="hq-tool" onClick={() => { select(null); send('reset'); }} aria-label="Reset view"><RotateCcw aria-hidden="true" /></button>
+    </>
+  );
+  const show3D = view === '3d' && (sceneState === 'loading' || sceneState === 'ready');
   const visitedCount = zones.filter((z) => progress.zonesVisited.includes(z.id)).length;
 
   return (
@@ -345,13 +366,7 @@ export function CityExplorer({ variant = 'card', onMinimize, localities }: Explo
                 <MapIcon aria-hidden="true" /> 2D
               </button>
             </div>
-            {view === '3d' && sceneState === 'ready' && (
-              <>
-                <button type="button" className="hq-tool" onClick={() => send('zoom-in')} aria-label="Zoom in"><Plus aria-hidden="true" /></button>
-                <button type="button" className="hq-tool" onClick={() => send('zoom-out')} aria-label="Zoom out"><Minus aria-hidden="true" /></button>
-                <button type="button" className="hq-tool" onClick={() => { select(null); send('reset'); }} aria-label="Reset view"><RotateCcw aria-hidden="true" /></button>
-              </>
-            )}
+            {view === '3d' && sceneState === 'ready' && <span className="hq-tools-zoom">{zoomButtons}</span>}
             <button type="button" className="hq-tool" onClick={toggleFullscreen} aria-label={fullscreen ? 'Exit full screen' : 'Full screen'}>
               {fullscreen ? <Minimize2 aria-hidden="true" /> : <Maximize2 aria-hidden="true" />}
             </button>
@@ -370,6 +385,11 @@ export function CityExplorer({ variant = 'card', onMinimize, localities }: Explo
             </button>
           )}
         </div>
+
+        {/* Phones: zoom and reset stand on the map's right edge, clear of the top controls. */}
+        {view === '3d' && sceneState === 'ready' && (
+          <div className="hq-stage-zoom" role="group" aria-label="Zoom">{zoomButtons}</div>
+        )}
 
         {sellOpen ? (
           <SellQuickForm localities={localities ?? []} onClose={() => setSellOpen(false)} />
@@ -425,7 +445,7 @@ export function CityExplorer({ variant = 'card', onMinimize, localities }: Explo
             onClose={() => setMatchesOpen(false)}
           />
         ) : zone ? (
-          <aside className="hq-zone-card" aria-live="polite" aria-label={`${zone.name} details`}>
+          <aside className="hq-zone-card hq-area-card" aria-live="polite" aria-label={`${zone.name} details`}>
             <button type="button" className="hq-zone-close" onClick={() => select(null)} aria-label="Close zone details">
               <X aria-hidden="true" />
             </button>
@@ -437,24 +457,10 @@ export function CityExplorer({ variant = 'card', onMinimize, localities }: Explo
               {zone.lookFor.map((item) => <li key={item}>{item}</li>)}
             </ul>
             <ZoneListings zone={zone} placed={shown} state={listingsState} filtering={filtering} onPick={selectListing} />
-            <div className="hq-zone-actions">
-              {can3D && (
-                <button
-                  type="button"
-                  className="hq-btn hq-btn-primary"
-                  onClick={() => {
-                    if (document.fullscreenElement) void document.exitFullscreen();
-                    setSceneState('loading');
-                    setTourZone(zone);
-                  }}
-                >
-                  <DoorOpen aria-hidden="true" /> Explore inside a sample home
-                </button>
-              )}
-              <Link href={`/areas/${zone.localitySlug}`} className="hq-btn hq-btn-outline">
-                Homes in {zone.name} <ArrowRight aria-hidden="true" />
+            <div className="hq-zone-actions hq-zone-actions-row">
+              <Link href={`/areas/${zone.localitySlug}`} className="hq-btn hq-btn-primary">
+                <span>Homes in {zone.name}</span> <ArrowRight aria-hidden="true" />
               </Link>
-              <ShareAreaButton zone={zone} count={listingTotals[zone.id] ?? 0} />
               <button type="button" className="hq-btn hq-btn-text" onClick={() => { select(null); send('reset'); }}>
                 <RotateCcw aria-hidden="true" /> Back to city
               </button>
@@ -501,7 +507,6 @@ export function CityExplorer({ variant = 'card', onMinimize, localities }: Explo
         </p>
       </div>
 
-      {tourZone && <ApartmentTour zone={tourZone} cityZones={zones} lowPower={lowPower} onClose={closeTour} />}
 
       {/* Same choices as the map, for keyboard and screen-reader users. */}
       <div className="hq-zone-chips" role="group" aria-label="Explore zones" data-sr-only={full || undefined}>
@@ -604,29 +609,5 @@ function ZoneListings({
         </Link>
       )}
     </div>
-  );
-}
-
-/** Share an area: its public page, name and listing count only. */
-function ShareAreaButton({ zone, count }: { zone: QuestZone; count: number }) {
-  const [notice, setNotice] = useState<string | null>(null);
-  useEffect(() => {
-    if (!notice) return;
-    const t = window.setTimeout(() => setNotice(null), 2400);
-    return () => window.clearTimeout(t);
-  }, [notice]);
-  const share = async () => {
-    const url = absoluteUrl(`/areas/${zone.localitySlug}`);
-    const homes = count > 0 ? `${count} listed ${count === 1 ? 'home' : 'homes'}` : 'Homes';
-    const card = 'share' in navigator ? await makeShareCard({ kicker: 'Explore an area', title: zone.name, lines: [`${homes} in ${zone.name}, Ahmedabad`], emoji: '📍', url }) : null;
-    const result = await shareDiscovery({ title: `Homes in ${zone.name}`, text: `${homes} in ${zone.name}, Ahmedabad, on Aapnu Homes`, url }, card);
-    setNotice(result === 'copied' ? 'Link copied' : result === 'failed' ? 'Sharing is not available here' : null);
-  };
-  return (
-    <>
-      <button type="button" className="hq-btn hq-btn-text" onClick={share}>
-        <Share2 aria-hidden="true" /> {notice ?? 'Share area'}
-      </button>
-    </>
   );
 }

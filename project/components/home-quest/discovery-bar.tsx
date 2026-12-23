@@ -1,7 +1,8 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useId, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { ArrowRight, Search, SlidersHorizontal, X } from 'lucide-react';
 import { FURNISHING_TYPES, PROPERTY_TYPES } from '@/lib/format';
 import type { FurnishingStatus, PropertyType } from '@/lib/types';
@@ -70,6 +71,8 @@ export function DiscoveryBar({ filters, onChange, areas, matchCount, ready }: Pr
     onChange({ ...EMPTY_FILTERS, ...parsed });
   };
 
+  const phone = usePhone();
+
   const reset = () => {
     setText('');
     onChange(EMPTY_FILTERS);
@@ -133,6 +136,7 @@ export function DiscoveryBar({ filters, onChange, areas, matchCount, ready }: Pr
           ready={ready}
           onReset={reset}
           onClose={() => setOpen(false)}
+          sheet={phone}
         />
       )}
     </div>
@@ -148,7 +152,8 @@ function FilterPanel({
   ready,
   onReset,
   onClose,
-}: Omit<Props, never> & { id: string; onReset: () => void; onClose: () => void }) {
+  sheet = false,
+}: Omit<Props, never> & { id: string; onReset: () => void; onClose: () => void; sheet?: boolean }) {
   const uid = useId();
   const range = budgetRange(filters.purpose);
   const lo = filters.minPrice ?? range.min;
@@ -166,10 +171,33 @@ function FilterPanel({
     return () => window.removeEventListener('keydown', onKey);
   }, [onClose]);
 
+  const panelRef = useRef<HTMLElement>(null);
+  // Phones: the panel is a bottom sheet over a dimmed city. The page behind must not scroll.
+  useEffect(() => {
+    if (!sheet) return;
+    const { body, documentElement: html } = document;
+    const previous = [body.style.overflow, html.style.overflow];
+    body.style.overflow = 'hidden';
+    html.style.overflow = 'hidden';
+    body.classList.add('hq-filter-sheet-open');
+    panelRef.current?.focus({ preventScroll: true });
+    return () => {
+      [body.style.overflow, html.style.overflow] = previous;
+      body.classList.remove('hq-filter-sheet-open');
+    };
+  }, [sheet]);
+
   const pct = (v: number) => ((v - range.min) / (range.max - range.min)) * 100;
 
-  return (
-    <section id={id} className="hq-discover-panel" aria-label="Filter homes">
+  const panel = (
+    <section
+      id={id}
+      ref={panelRef}
+      className={sheet ? 'hq-discover-panel hq-filter-sheet' : 'hq-discover-panel'}
+      aria-label="Filter homes"
+      {...(sheet ? { role: 'dialog', 'aria-modal': true, tabIndex: -1 } : {})}
+    >
+      {sheet && <span className="hq-filter-sheet-grip" aria-hidden="true" />}
       <div className="hq-discover-panel-head">
         <h3>Find a home within your budget.</h3>
         <button type="button" onClick={onClose} aria-label="Close filters"><X aria-hidden="true" /></button>
@@ -272,4 +300,29 @@ function FilterPanel({
       )}
     </section>
   );
+
+  if (!sheet) return panel;
+  // Rendered at the top of the page (or inside the fullscreen city) so it sits above the site's
+  // tab bar and contact buttons instead of inside the city's stacking context.
+  const host = (document.fullscreenElement as HTMLElement | null) ?? document.body;
+  return createPortal(
+    <div className="home-quest hq-filter-sheet-layer">
+      <div className="hq-filter-sheet-backdrop" onClick={onClose} aria-hidden="true" />
+      {panel}
+    </div>,
+    host
+  );
+}
+
+/** True on phone-width screens, where the filter opens as a bottom sheet. */
+function usePhone() {
+  const [phone, setPhone] = useState(false);
+  useEffect(() => {
+    const query = window.matchMedia('(max-width: 767px)');
+    const update = () => setPhone(query.matches);
+    update();
+    query.addEventListener('change', update);
+    return () => query.removeEventListener('change', update);
+  }, []);
+  return phone;
 }

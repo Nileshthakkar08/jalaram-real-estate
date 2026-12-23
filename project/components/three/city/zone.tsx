@@ -157,6 +157,7 @@ export function CityZone({ zone, assets, selected, hovered, visited, listings, a
             className="hq-city-label"
             data-selected={selected}
             data-visited={visited}
+            data-weight={listings}
             tabIndex={-1}
             onClick={() => onSelect(zone.id)}
             onPointerEnter={() => onHover(zone.id)}

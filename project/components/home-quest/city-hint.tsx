@@ -8,7 +8,7 @@ const SHOW_MS = 7000;
 
 const TEXT = {
   touch: 'Drag to explore · Pinch to zoom · Tap a home to discover',
-  'touch-page': 'Two fingers to explore · Pinch to zoom · Tap a home to discover',
+  'touch-page': 'Swipe sideways to turn · Pinch to zoom · Tap a home to discover',
   mouse: 'Drag to explore · Scroll to zoom · Click a home to discover',
   'mouse-page': 'Drag to explore · Ctrl + scroll to zoom · Click a home to discover',
   map: 'Tap an area on the map to explore it',
