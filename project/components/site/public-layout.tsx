@@ -8,6 +8,7 @@ import type { Locality } from '@/lib/types';
 import { MobileAppNavigation } from '@/components/site/mobile-app-navigation';
 import { PwaBootstrap } from '@/components/site/pwa-bootstrap';
 import { PwaInstallPrompt } from '@/components/site/pwa-install-prompt';
+import { CompareTray } from '@/components/home-quest/compare-tray';
 
 export async function PublicLayout({ children }: { children: React.ReactNode }) {
   const [settings, localities] = await Promise.all([
@@ -24,6 +25,7 @@ export async function PublicLayout({ children }: { children: React.ReactNode }) 
         <Footer settings={settings} localities={localities} />
         <FloatingActions />
         <PushPrompt />
+        <CompareTray className="site-compare-tray" />
         <MobileAppNavigation />
         <PwaInstallPrompt />
       </div>

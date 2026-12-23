@@ -91,6 +91,9 @@ class CatalogAdminController extends Controller
             'city' => ['nullable', 'string', 'max:80'],
             'description' => ['nullable', 'string', 'max:2000'],
             'image_url' => ['nullable', 'url:https', 'max:500'],
+            // Centre of the locality, within the Ahmedabad–Gandhinagar region; both or neither.
+            'centre_lat' => ['nullable', 'numeric', 'between:22.7,23.4', 'required_with:centre_lng'],
+            'centre_lng' => ['nullable', 'numeric', 'between:72.2,72.9', 'required_with:centre_lat'],
             'is_active' => ['boolean'],
             'sort_order' => ['nullable', 'integer', 'between:0,10000'],
         ]);

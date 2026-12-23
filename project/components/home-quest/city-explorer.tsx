@@ -3,11 +3,13 @@
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowRight, BedDouble, Box, Building2, ChevronRight, ChevronsDown, Compass, DoorOpen, Map as MapIcon, Maximize2, Minimize2, Minus, Plus, RotateCcw, X } from 'lucide-react';
+import { ArrowRight, BedDouble, Box, Building2, ChevronRight, ChevronsDown, Compass, DoorOpen, Map as MapIcon, Maximize2, MapPin, Minimize2, Minus, Plus, RotateCcw, Share2, X } from 'lucide-react';
 import { WebGLBoundary } from '@/components/three/webgl-boundary';
 import { canLoad3D, useInViewOnce, usePrefersReducedMotion } from '@/lib/three/capability';
 import { CHARACTER_LABEL, zoneById, zonesFromLocalities, type LocalityLike, type QuestZone, type ZoneId } from '@/lib/home-quest/zones';
-import { withZoneVisited } from '@/lib/home-quest/progress';
+import { withBadgesSeen, withBudgetFound, withChecklistDone, withDreamFound, withOpened, withZoneVisited } from '@/lib/home-quest/progress';
+import { EMPTY_FILTERS, isFiltering, type DiscoveryPurpose, matchReasons, matchesFilters, type DiscoveryFilters } from '@/lib/home-quest/discovery';
+import { newlyUnlocked, type Badge } from '@/lib/home-quest/missions';
 import { useQuestProgress } from '@/lib/home-quest/use-progress';
 import { listingPrice } from '@/lib/format';
 import { placeListings, takenSlotKeys, type PlacedListing } from '@/lib/home-quest/listings';
@@ -16,6 +18,16 @@ import { cityLayout } from '@/components/three/city/layout';
 import type { CityCommand } from '@/components/three/city/ahmedabad-city-scene';
 import { CityMap2D } from './city-map-2d';
 import { ListingCard } from './listing-card';
+import { MediaViewer, type MediaRequest } from './media-viewer';
+import { DiscoveryBar } from './discovery-bar';
+import { BadgeToast, QuestButton, QuestSheet } from './quest-sheet';
+import { MatchList } from './match-list';
+import { CompareTray } from './compare-tray';
+import { CityHint } from './city-hint';
+import { LocatePanel } from './locate-panel';
+import { WelcomeIntent, rememberWelcome, shouldWelcome } from './welcome-intent';
+import { SellQuickForm } from './sell-quick-form';
+import { absoluteUrl, makeShareCard, shareDiscovery } from '@/lib/share';
 import { LandmarkCard } from './landmark-card';
 import { LANDMARKS, type LandmarkId } from '@/lib/home-quest/landmarks';
 
@@ -78,6 +90,23 @@ export function CityExplorer({ variant = 'card', onMinimize, localities }: Explo
   const [tourZone, setTourZone] = useState<QuestZone | null>(null);
   const [selectedListing, setSelectedListing] = useState<number | null>(null);
   const [selectedLandmark, setSelectedLandmark] = useState<LandmarkId | null>(null);
+  const [filters, setFilters] = useState<DiscoveryFilters>(EMPTY_FILTERS);
+  const [media, setMedia] = useState<MediaRequest | null>(null);
+  const [questOpen, setQuestOpen] = useState(false);
+  const [matchesOpen, setMatchesOpen] = useState(false);
+  const [locateOpen, setLocateOpen] = useState(false);
+  const [locateIntent, setLocateIntent] = useState<'sale' | 'rent' | null>(null);
+  // First visit on this device: ask what the visitor is here for, once the city is on screen.
+  const [welcomeOpen, setWelcomeOpen] = useState(false);
+  const dismissWelcome = useCallback(() => {
+    setWelcomeOpen((open) => {
+      if (open) rememberWelcome();
+      return false;
+    });
+  }, []);
+  // "Sell my property" from the welcome card: a short form that stays open until closed.
+  const [sellOpen, setSellOpen] = useState(false);
+  const [celebrate, setCelebrate] = useState<Badge[]>([]);
   const commandId = useRef(0);
   // Full-screen city on the home page: the wheel scrolls the page; a short tip explains zooming.
   const [coarse, setCoarse] = useState(false);
@@ -102,15 +131,56 @@ export function CityExplorer({ variant = 'card', onMinimize, localities }: Explo
 
   // Published listings per zone, each standing on one of its zone's reserved plots.
   const listingsState = useZoneListings(zones, inView);
-  const placed = useMemo(() => placeListings(listingsState.byZone, layout.slots), [listingsState.byZone, layout]);
-  const hiddenSlots = useMemo(() => takenSlotKeys(placed), [placed]);
+  const placed = useMemo(() => placeListings(listingsState.byZone, layout.slots, zones), [listingsState.byZone, layout, zones]);
+  // Filtering only chooses which placed listings stand out; the city layout is never rebuilt.
+  // Listings that do not match go back to being plain buildings on their plots.
+  const filtering = isFiltering(filters);
+  const shown = useMemo(() => (filtering ? placed.filter((l) => matchesFilters(l.property, filters)) : placed), [placed, filters, filtering]);
+  const hiddenSlots = useMemo(() => takenSlotKeys(shown), [shown]);
   const listingTotals = useMemo(() => {
     const totals: Partial<Record<ZoneId, number>> = {};
-    // The localities API's count until the listings themselves arrive.
-    for (const zone of zones) totals[zone.id] = listingsState.byZone[zone.id]?.total ?? zone.listingCount;
+    for (const zone of zones) {
+      // With filters on, real matches among the drawn listings; otherwise the API's own total
+      // (the localities API's count until the listings themselves arrive).
+      totals[zone.id] = filtering ? shown.filter((l) => l.zone === zone.id).length : listingsState.byZone[zone.id]?.total ?? zone.listingCount;
+    }
     return totals;
-  }, [zones, listingsState.byZone]);
+  }, [zones, listingsState.byZone, filtering, shown]);
   const activeListing = placed.find((l) => l.property.id === selectedListing) ?? null;
+  const listingsReady = listingsState.status === 'ready' || listingsState.status === 'failed';
+  const areas = useMemo(() => zones.map((z) => ({ slug: z.localitySlug, name: z.name })), [zones]);
+
+  // Budget Master: homes found within a budget the visitor set.
+  useEffect(() => {
+    if (filters.minPrice === null && filters.maxPrice === null) return;
+    if (shown.length === 0) return;
+    update((current) => withBudgetFound(current, shown.map((l) => l.property.id)));
+  }, [filters.minPrice, filters.maxPrice, shown, update]);
+
+  // Celebrate badges as they unlock (once each, remembered on this device).
+  useEffect(() => {
+    const fresh = newlyUnlocked(progress);
+    if (fresh.length === 0) return;
+    setCelebrate(fresh);
+    update((current) => withBadgesSeen(current, fresh.map((b) => b.id)));
+  }, [progress, update]);
+  const endCelebrate = useCallback(() => setCelebrate([]), []);
+  const closeMedia = useCallback(() => setMedia(null), []);
+  const closeQuest = useCallback(() => setQuestOpen(false), []);
+  const checklistDone = useCallback((id: number) => update((current) => withChecklistDone(current, id)), [update]);
+
+  useEffect(() => {
+    if (!shouldWelcome()) return;
+    // Wait for the 3D city (or the 2D map when 3D is not available) before greeting.
+    if (sceneState === 'ready' || sceneState === 'failed') {
+      setWelcomeOpen(true);
+      return;
+    }
+    if (sceneState === 'idle') {
+      const t = window.setTimeout(() => setWelcomeOpen(shouldWelcome()), 4000);
+      return () => window.clearTimeout(t);
+    }
+  }, [sceneState]);
 
   // Start in 3D when the device can handle it; phones get a lighter render.
   useEffect(() => {
@@ -135,11 +205,29 @@ export function CityExplorer({ variant = 'card', onMinimize, localities }: Explo
       setSelected(id);
       setSelectedListing(null);
       setSelectedLandmark(null);
-      if (id) update((current) => withZoneVisited(current, id));
+      setLocateOpen(false);
+      if (id) {
+        dismissWelcome();
+        update((current) => withZoneVisited(current, id));
+      }
     },
-    [update]
+    [update, dismissWelcome]
   );
 
+  // From the welcome card: fly to the chosen locality, optionally showing only buy or rent homes.
+  const exploreLocality = useCallback(
+    (slug: string, purpose: DiscoveryPurpose) => {
+      const target = zones.find((z) => z.localitySlug === slug);
+      setFilters(purpose === 'all' ? EMPTY_FILTERS : { ...EMPTY_FILTERS, purpose, locality: slug });
+      setMatchesOpen(false);
+      setQuestOpen(false);
+      setLocateOpen(false);
+      if (view === '2d' && sceneState === 'idle') setSceneState('loading');
+      if (target) select(target.id);
+      else if (purpose === 'all') setFilters({ ...EMPTY_FILTERS, locality: slug });
+    },
+    [zones, select, view, sceneState]
+  );
   const closeTour = useCallback(() => setTourZone(null), []);
 
   const selectListing = useCallback(
@@ -147,16 +235,29 @@ export function CityExplorer({ variant = 'card', onMinimize, localities }: Explo
       setSelected(listing.zone);
       setSelectedListing(listing.property.id);
       setSelectedLandmark(null);
-      update((current) => withZoneVisited(current, listing.zone));
+      setMatchesOpen(false);
+      setQuestOpen(false);
+      setLocateOpen(false);
+      dismissWelcome();
+      const dream = (filters.bhk === 2 || filters.bhk === 3) && matchesFilters(listing.property, filters);
+      update((current) => {
+        let next = withOpened(withZoneVisited(current, listing.zone), listing.property.id);
+        if (dream) next = withDreamFound(next);
+        return next;
+      });
     },
-    [update]
+    [update, filters, dismissWelcome]
   );
 
-  const selectLandmark = useCallback((id: LandmarkId | null) => {
-    setSelected(null);
-    setSelectedListing(null);
-    setSelectedLandmark(id);
-  }, []);
+  const selectLandmark = useCallback(
+    (id: LandmarkId | null) => {
+      setSelected(null);
+      setSelectedListing(null);
+      setSelectedLandmark(id);
+      if (id) dismissWelcome();
+    },
+    [dismissWelcome]
+  );
 
   const send = (type: CityCommand['type']) => {
     commandId.current += 1;
@@ -181,7 +282,7 @@ export function CityExplorer({ variant = 'card', onMinimize, localities }: Explo
 
   return (
     <div className="hq-explorer">
-      <div ref={stageRef} className={full ? 'hq-stage hq-stage-full' : 'hq-stage'} data-view={view} data-scene={sceneState}>
+      <div ref={stageRef} className={full ? 'hq-stage hq-stage-full' : 'hq-stage'} data-view={view} data-scene={sceneState} data-panel={Boolean(sellOpen || selectedLandmark || activeListing || welcomeOpen || locateOpen || questOpen || (matchesOpen && filtering) || zone)}>
         <div className="hq-stage-map" aria-hidden={show3D && sceneState === 'ready'}>
           <CityMap2D zones={zones} selected={selected} visited={progress.zonesVisited} onSelect={select} listings={listingTotals} landmark={selectedLandmark} onSelectLandmark={selectLandmark} />
         </div>
@@ -202,8 +303,9 @@ export function CityExplorer({ variant = 'card', onMinimize, localities }: Explo
                 onSelect={select}
                 onHover={setHovered}
                 onReady={() => setSceneState('ready')}
-                scrollFriendly={full}
-                listings={placed}
+                scrollFriendly={full && !fullscreen}
+                listings={shown}
+                filtering={filtering}
                 hiddenSlots={hiddenSlots}
                 selectedListing={selectedListing}
                 listingTotals={listingTotals}
@@ -269,7 +371,9 @@ export function CityExplorer({ variant = 'card', onMinimize, localities }: Explo
           )}
         </div>
 
-        {selectedLandmark ? (
+        {sellOpen ? (
+          <SellQuickForm localities={localities ?? []} onClose={() => setSellOpen(false)} />
+        ) : selectedLandmark ? (
           <LandmarkCard id={selectedLandmark} onClose={() => selectLandmark(null)} />
         ) : activeListing ? (
           <ListingCard
@@ -277,6 +381,48 @@ export function CityExplorer({ variant = 'card', onMinimize, localities }: Explo
             listing={activeListing}
             onBack={() => setSelectedListing(null)}
             onClose={() => select(null)}
+            onMedia={setMedia}
+            onChecklistDone={checklistDone}
+            reasons={filtering ? matchReasons(activeListing.property, filters) : []}
+          />
+        ) : welcomeOpen ? (
+          <WelcomeIntent
+            onChoose={(intent) => {
+              dismissWelcome();
+              setLocateIntent(intent);
+              setLocateOpen(true);
+            }}
+            onSell={() => {
+              dismissWelcome();
+              setSellOpen(true);
+            }}
+            onClose={dismissWelcome}
+          />
+        ) : locateOpen ? (
+          <LocatePanel
+            key={locateIntent ?? 'any'}
+            localities={localities ?? []}
+            intent={locateIntent}
+            onExplore={exploreLocality}
+            onShowAll={(purpose) => {
+              setLocateOpen(false);
+              setSelected(null);
+              setFilters({ ...EMPTY_FILTERS, purpose });
+              setMatchesOpen(true);
+            }}
+            onClose={() => setLocateOpen(false)}
+          />
+        ) : questOpen ? (
+          <QuestSheet progress={progress} onClose={closeQuest} />
+        ) : matchesOpen && filtering ? (
+          <MatchList
+            matches={shown}
+            filters={filters}
+            areas={areas}
+            ready={listingsReady}
+            onPick={selectListing}
+            onReset={() => { setFilters(EMPTY_FILTERS); setMatchesOpen(false); }}
+            onClose={() => setMatchesOpen(false)}
           />
         ) : zone ? (
           <aside className="hq-zone-card" aria-live="polite" aria-label={`${zone.name} details`}>
@@ -290,7 +436,7 @@ export function CityExplorer({ variant = 'card', onMinimize, localities }: Explo
             <ul>
               {zone.lookFor.map((item) => <li key={item}>{item}</li>)}
             </ul>
-            <ZoneListings zone={zone} placed={placed} state={listingsState} onPick={selectListing} />
+            <ZoneListings zone={zone} placed={shown} state={listingsState} filtering={filtering} onPick={selectListing} />
             <div className="hq-zone-actions">
               {can3D && (
                 <button
@@ -308,21 +454,50 @@ export function CityExplorer({ variant = 'card', onMinimize, localities }: Explo
               <Link href={`/areas/${zone.localitySlug}`} className="hq-btn hq-btn-outline">
                 Homes in {zone.name} <ArrowRight aria-hidden="true" />
               </Link>
+              <ShareAreaButton zone={zone} count={listingTotals[zone.id] ?? 0} />
+              <button type="button" className="hq-btn hq-btn-text" onClick={() => { select(null); send('reset'); }}>
+                <RotateCcw aria-hidden="true" /> Back to city
+              </button>
             </div>
           </aside>
         ) : (
-          <p className="hq-stage-hint">
-            {view === '3d' && sceneState === 'ready'
-              ? full
-                ? coarse
-                  ? 'Two fingers to turn and zoom the city. Tap a zone to explore it.'
-                  : 'Drag to turn the city, Ctrl + scroll to zoom. Tap a zone to explore it.'
-                : 'Drag to turn the city, scroll or pinch to zoom. Tap a zone to explore it.'
-              : 'Tap a zone on the map to explore it.'}
-          </p>
+          <CityHint
+            mode={view === '3d' && sceneState === 'ready' ? (full && !fullscreen ? (coarse ? 'touch-page' : 'mouse-page') : coarse ? 'touch' : 'mouse') : 'map'}
+          />
         )}
+        <div className="hq-stage-discover">
+          <DiscoveryBar
+            filters={filters}
+            onChange={(next) => { setFilters(next); setSelectedListing(null); if (isFiltering(next)) { setMatchesOpen(true); setQuestOpen(false); } }}
+            areas={areas}
+            matchCount={shown.length}
+            ready={listingsReady}
+          />
+          <div className="hq-stage-discover-side">
+            <button
+              type="button"
+              className="hq-quest-btn hq-locate-btn"
+              aria-pressed={locateOpen}
+              onClick={() => { dismissWelcome(); setLocateIntent(null); setLocateOpen((v) => !v); setQuestOpen(false); setMatchesOpen(false); setSelectedListing(null); setSelectedLandmark(null); setSelected(null); }}
+            >
+              <MapPin aria-hidden="true" /> Homes near me
+            </button>
+            <QuestButton progress={progress} onOpen={() => { dismissWelcome(); setQuestOpen((v) => !v); setLocateOpen(false); setSelectedListing(null); setSelectedLandmark(null); setMatchesOpen(false); }} />
+            {filtering && !matchesOpen && !activeListing && (
+              <button type="button" className="hq-quest-btn hq-matches-btn" onClick={() => { setMatchesOpen(true); setQuestOpen(false); }}>
+                Matches <span className="hq-quest-btn-count">{shown.length}</span>
+              </button>
+            )}
+          </div>
+        </div>
+        <CompareTray />
+        {celebrate.length > 0 && (
+          <BadgeToast badges={celebrate} onDone={endCelebrate} onOpen={() => { setCelebrate([]); setQuestOpen(true); setSelectedListing(null); }} />
+        )}
+        {media && <MediaViewer media={media} onClose={closeMedia} />}
+
         <p className="hq-stage-caption">
-          Illustrative map. Gold-crowned buildings are published listings, shown in their locality, not at their exact position.
+          Illustrative map. Gold-crowned buildings are published listings, shown in their locality or its approximate part, never at an exact address.
         </p>
       </div>
 
@@ -367,11 +542,13 @@ function ZoneListings({
   zone,
   placed,
   state,
+  filtering = false,
   onPick,
 }: {
   zone: QuestZone;
   placed: PlacedListing[];
   state: ReturnType<typeof useZoneListings>;
+  filtering?: boolean;
   onPick: (listing: PlacedListing) => void;
 }) {
   const zoneId = zone.id;
@@ -384,7 +561,11 @@ function ZoneListings({
   } else if (state.status === 'failed' || !state.byZone[zoneId]) {
     body = <p className="hq-zone-listings-note">Listed homes could not be loaded right now.</p>;
   } else if (mine.length === 0) {
-    body = <p className="hq-zone-listings-note">No published listings in {zone.name} at the moment.</p>;
+    body = (
+      <p className="hq-zone-listings-note">
+        {filtering ? `No home in ${zone.name} matches your filters.` : `No published listings in ${zone.name} at the moment.`}
+      </p>
+    );
   } else {
     body = (
       <ol className="hq-zone-listings">
@@ -410,14 +591,42 @@ function ZoneListings({
   return (
     <div className="hq-zone-listings-wrap">
       <p className="hq-zone-label hq-zone-label-listings">
-        {state.status === 'ready' && total > 0 ? `${total} listed ${total === 1 ? 'home' : 'homes'} in ${zone.name}` : 'Listed homes'}
+        {state.status === 'ready' && filtering
+          ? `${mine.length} matching ${mine.length === 1 ? 'home' : 'homes'} in ${zone.name}`
+          : state.status === 'ready' && total > 0
+            ? `${total} listed ${total === 1 ? 'home' : 'homes'} in ${zone.name}`
+            : 'Listed homes'}
       </p>
       {body}
-      {total > mine.length && mine.length > 0 && (
+      {!filtering && total > mine.length && mine.length > 0 && (
         <Link href={`/areas/${zone.localitySlug}`} className="hq-zone-listings-more">
           See all {total} <ArrowRight aria-hidden="true" />
         </Link>
       )}
     </div>
+  );
+}
+
+/** Share an area: its public page, name and listing count only. */
+function ShareAreaButton({ zone, count }: { zone: QuestZone; count: number }) {
+  const [notice, setNotice] = useState<string | null>(null);
+  useEffect(() => {
+    if (!notice) return;
+    const t = window.setTimeout(() => setNotice(null), 2400);
+    return () => window.clearTimeout(t);
+  }, [notice]);
+  const share = async () => {
+    const url = absoluteUrl(`/areas/${zone.localitySlug}`);
+    const homes = count > 0 ? `${count} listed ${count === 1 ? 'home' : 'homes'}` : 'Homes';
+    const card = 'share' in navigator ? await makeShareCard({ kicker: 'Explore an area', title: zone.name, lines: [`${homes} in ${zone.name}, Ahmedabad`], emoji: '📍', url }) : null;
+    const result = await shareDiscovery({ title: `Homes in ${zone.name}`, text: `${homes} in ${zone.name}, Ahmedabad, on Aapnu Homes`, url }, card);
+    setNotice(result === 'copied' ? 'Link copied' : result === 'failed' ? 'Sharing is not available here' : null);
+  };
+  return (
+    <>
+      <button type="button" className="hq-btn hq-btn-text" onClick={share}>
+        <Share2 aria-hidden="true" /> {notice ?? 'Share area'}
+      </button>
+    </>
   );
 }

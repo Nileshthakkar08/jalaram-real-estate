@@ -7,6 +7,7 @@ import { DataState, EmptyState } from '@/components/shared/states';
 import { Section } from '@/components/shared/section';
 import { ActionDialog } from '@/components/shared/action-dialog';
 import { Field, selectClass } from '@/components/shared/form-field';
+import { SearchableSelect } from '@/components/shared/searchable-select';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
@@ -92,10 +93,7 @@ function RuleFields({ rule, localities }: { rule?: BrokerageRule; localities: Lo
           </select>
         </Field>
         <Field label="Only for locality" htmlFor={`r-loc-${k}`}>
-          <select id={`r-loc-${k}`} name="locality_id" className={selectClass} defaultValue={rule?.locality_id ?? ''}>
-            <option value="">Any locality</option>
-            {localities.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}
-          </select>
+          <RuleLocality id={`r-loc-${k}`} initial={rule?.locality_id} localities={localities} />
         </Field>
         <Field label="Effective from" htmlFor={`r-from-${k}`}><Input id={`r-from-${k}`} name="effective_from" type="date" required defaultValue={rule?.effective_from ?? todayISO()} /></Field>
         <Field label="Effective to (optional)" htmlFor={`r-to-${k}`}><Input id={`r-to-${k}`} name="effective_to" type="date" defaultValue={rule?.effective_to ?? ''} /></Field>
@@ -221,4 +219,10 @@ export default function BrokerageRulesPage() {
       </div>
     </>
   );
+}
+
+/** Searchable locality choice that still posts `locality_id` with the rule form. */
+function RuleLocality({ id, initial, localities }: { id: string; initial?: number | string | null; localities: { id: number; name: string }[] }) {
+  const [value, setValue] = useState(initial ? String(initial) : '');
+  return <SearchableSelect id={id} name="locality_id" value={value} onValueChange={setValue} options={localities.map((l) => ({ value: String(l.id), label: l.name }))} placeholder="Any locality" clearLabel="Any locality" searchPlaceholder="Search localities…" />;
 }

@@ -43,6 +43,11 @@ export interface Locality {
   city: string;
   description: string | null;
   image_url: string | null;
+  /** Approximate centre of the locality (about 100 m), set by the team; null until verified. */
+  centre?: { lat: number; lng: number } | null;
+  /** Admin only: the exact stored centre. */
+  centre_lat?: number | null;
+  centre_lng?: number | null;
   is_active?: boolean;
   sort_order?: number;
   listing_count?: number;
@@ -93,6 +98,8 @@ export interface PublicProperty {
   is_featured: boolean;
   locality?: { name: string; slug: string; has_page?: boolean };
   cover_image: PropertyImage | null;
+  /** Team-verified approximate position, snapped to a ~330 m grid by the API; null when not set. */
+  approx_location?: { lat: number; lng: number } | null;
   has_video?: boolean;
   published_at: string | null;
   updated_at: string | null;
@@ -123,6 +130,9 @@ export interface ManagedProperty {
   land_type?: string | null;
   locality_id: number | null;
   locality?: { id: number; name: string; slug: string } | null;
+  /** Staff only: the exact team-verified approximate position. */
+  approx_lat?: number | null;
+  approx_lng?: number | null;
   public_address: string | null;
   private_address: string | null;
   pincode: string | null;

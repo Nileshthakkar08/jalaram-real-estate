@@ -15,6 +15,8 @@ export function SearchableSelect({ id, value, onValueChange, options, placeholde
   const [open, setOpen] = useState(false);
   const uniqueOptions = Array.from(new Map(options.map((option) => [option.value, option])).values());
   const selected = uniqueOptions.find((option) => option.value === value);
+  // In fullscreen only the fullscreen element is painted, so the list must open inside it.
+  const container = open && typeof document !== 'undefined' ? (document.fullscreenElement as HTMLElement | null) : null;
   return (
     <>
       {name && <input type="hidden" name={name} value={value} />}
@@ -24,7 +26,7 @@ export function SearchableSelect({ id, value, onValueChange, options, placeholde
             <span className="truncate">{selected?.label ?? placeholder}</span><ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
           </Button>
         </PopoverTrigger>
-        <PopoverContent align="start" className="w-[var(--radix-popover-trigger-width)] p-0">
+        <PopoverContent align="start" container={container} className="z-[200] w-[var(--radix-popover-trigger-width)] min-w-[14rem] p-0">
           <Command>
             <CommandInput placeholder={searchPlaceholder} />
             <CommandList>

@@ -42,7 +42,7 @@ export const FLOOR_CONFIG: FloorInfo[] = [
 export const DEFAULT_LEVEL = 18;
 
 /** The tower photograph and its floor outlines (see tools/mark-floors.html to re-mark them). */
-export const TOWER_IMAGE = { src: '/photos/tower.png', width: 1672, height: 941 };
+export const TOWER_IMAGE = { src: '/photos/tower1.jpg', width: 1672, height: 941 };
 export const FLOORS_URL = '/tower/floors.json';
 
 /** Interior photographs, in the order the room buttons appear. `label` defaults to the file name. */

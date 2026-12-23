@@ -13,9 +13,26 @@ class Locality extends Model
 {
     use HasFactory;
 
-    protected $fillable = ['name', 'slug', 'city', 'description', 'image_url', 'is_active', 'sort_order'];
+    protected $fillable = ['name', 'slug', 'city', 'description', 'image_url', 'centre_lat', 'centre_lng', 'is_active', 'sort_order'];
 
-    protected $casts = ['is_active' => 'boolean', 'sort_order' => 'integer'];
+    protected $casts = ['is_active' => 'boolean', 'sort_order' => 'integer', 'centre_lat' => 'float', 'centre_lng' => 'float'];
+
+    /**
+     * Distance in kilometres from the locality's centre, or null when no centre is set.
+     */
+    public function distanceFromCentreKm(float $lat, float $lng): ?float
+    {
+        if ($this->centre_lat === null || $this->centre_lng === null) {
+            return null;
+        }
+
+        $earthRadiusKm = 6371;
+        $dLat = deg2rad($lat - $this->centre_lat);
+        $dLng = deg2rad($lng - $this->centre_lng);
+        $h = sin($dLat / 2) ** 2 + cos(deg2rad($this->centre_lat)) * cos(deg2rad($lat)) * sin($dLng / 2) ** 2;
+
+        return 2 * $earthRadiusKm * asin(min(1, sqrt($h)));
+    }
 
     public function properties(): HasMany
     {

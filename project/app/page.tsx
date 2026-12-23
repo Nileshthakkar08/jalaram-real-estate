@@ -137,7 +137,7 @@ export default async function HomePage() {
     premiumServices,
   } = await getHomepageData();
   // The 3D city needs only these fields; localities with listings become its areas.
-  const cityLocalities = allLocalities.map(({ slug, name, listing_count, properties_count }) => ({ slug, name, listing_count, properties_count }));
+  const cityLocalities = allLocalities.map(({ id, slug, name, listing_count, properties_count, centre }) => ({ id, slug, name, listing_count, properties_count, centre: centre ?? null }));
 
   return (
     <PublicLayout>

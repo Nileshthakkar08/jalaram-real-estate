@@ -48,6 +48,8 @@ export type CitySceneProps = {
   /** Published listings per zone (all of them, not only the ones drawn). */
   listingTotals: Partial<Record<ZoneId, number>>;
   onSelectListing: (listing: PlacedListing) => void;
+  /** Discovery filters are on: \`listings\` holds only the matches. */
+  filtering?: boolean;
   selectedLandmark: LandmarkId | null;
   onSelectLandmark: (id: LandmarkId) => void;
   /**
@@ -281,7 +283,7 @@ function Stage(props: CitySceneProps) {
       <group onPointerMissed={() => onSelect(null)}>
         <CityBoard animate={animate} lowPower={lowPower} onSelect={onSelect} onHover={onHover} hiddenSlots={hiddenSlots} />
         <CityLandmarks selected={selectedLandmark} animate={animate} lowPower={lowPower} onSelect={onSelectLandmark} />
-        <CityListings listings={listings} selectedZone={selected} selectedListing={selectedListing} animate={animate} onSelect={onSelectListing} />
+        <CityListings listings={listings} selectedZone={selected} selectedListing={selectedListing} animate={animate} onSelect={onSelectListing} filtering={props.filtering} />
         {props.zones.map((zone) => (
           <CityZone
             key={zone.id}

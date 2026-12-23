@@ -50,6 +50,9 @@ class OwnerPropertyResource extends JsonResource
             'changes_requested_reason' => $this->changes_requested_reason,
             'suspension_reason' => $this->suspension_reason,
             'is_featured' => $this->is_featured,
+            // Staff only: the exact team-verified position (owners never see or set it).
+            'approx_lat' => $this->when($isStaff, $this->approx_lat),
+            'approx_lng' => $this->when($isStaff, $this->approx_lng),
             'is_public' => $this->isPubliclyVisible(),
             'submitted_at' => $this->submitted_at?->toIso8601String(),
             'published_at' => $this->published_at?->toIso8601String(),

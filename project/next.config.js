@@ -29,8 +29,9 @@ const nextConfig = {
           { key: 'X-Content-Type-Options', value: 'nosniff' },
           { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
           { key: 'X-Frame-Options', value: 'SAMEORIGIN' },
-          // Microphone allowed for this site only: voice input on the /requirement form.
-          { key: 'Permissions-Policy', value: 'camera=(), microphone=(self), geolocation=()' },
+          // Microphone and location for this site only: voice input on /requirement, and the
+          // optional "Use my location" in the 3D city (asked only after the visitor presses it).
+          { key: 'Permissions-Policy', value: 'camera=(), microphone=(self), geolocation=(self)' },
         ],
       },
     ];

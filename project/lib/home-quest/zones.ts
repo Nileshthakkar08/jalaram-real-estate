@@ -31,10 +31,20 @@ export type QuestZone = {
   localitySlug: string;
   /** Published listings in the locality, as the localities API reports them. */
   listingCount: number;
+  /** The locality's team-verified centre, used to place homes that have an approximate position. */
+  centre?: { lat: number; lng: number } | null;
 };
 
 /** What the localities API gives us (only these fields are used). */
-export type LocalityLike = { slug: string; name: string; listing_count?: number | null; properties_count?: number | null };
+export type LocalityLike = {
+  id?: number;
+  slug: string;
+  name: string;
+  listing_count?: number | null;
+  properties_count?: number | null;
+  /** Approximate centre set by the team (see the localities API); null until verified. */
+  centre?: { lat: number; lng: number } | null;
+};
 
 type Site = Pick<QuestZone, 'side' | 'character' | 'summary' | 'lookFor' | 'density' | 'height'> & {
   /** Where the area roughly lies on the board; the zone may be nudged to avoid overlaps. */
@@ -299,6 +309,7 @@ export function zonesFromLocalities(localities: readonly LocalityLike[] | null |
       height: info.height,
       localitySlug: locality.slug,
       listingCount: countOf(locality),
+      centre: locality.centre ?? null,
     });
   }
   return zones;

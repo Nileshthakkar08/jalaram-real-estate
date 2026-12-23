@@ -62,6 +62,7 @@ class PublicPropertyResource extends JsonResource
                 // Typed-in localities stay inactive (no area page) until an admin activates them.
                 'has_page' => $this->locality->is_active,
             ]),
+            'approx_location' => $this->approxLocation(),
             'cover_image' => $coverImage,
             'has_video' => (bool) ($this->video_path || $premiumVideo),
             'published_at' => $this->published_at?->toIso8601String(),
@@ -90,5 +91,24 @@ class PublicPropertyResource extends JsonResource
             ] : null),
             'amenities' => $this->whenLoaded('amenities', fn () => $this->amenities->map->only(['name', 'slug'])),
         ];
+    }
+
+    /** Degrees of the public grid: about 330 m, so the served point is never the exact one. */
+    private const PUBLIC_GRID = 0.003;
+
+    /**
+     * The team-verified position snapped to the public grid, or null when none is set.
+     *
+     * @return array{lat: float, lng: float}|null
+     */
+    private function approxLocation(): ?array
+    {
+        if ($this->approx_lat === null || $this->approx_lng === null) {
+            return null;
+        }
+
+        $snap = fn (float $value): float => round(round($value / self::PUBLIC_GRID) * self::PUBLIC_GRID, 3);
+
+        return ['lat' => $snap((float) $this->approx_lat), 'lng' => $snap((float) $this->approx_lng)];
     }
 }

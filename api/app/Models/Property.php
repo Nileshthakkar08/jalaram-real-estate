@@ -56,6 +56,8 @@ class Property extends Model
         'security_deposit' => 'decimal:2',
         'maintenance_charges' => 'decimal:2',
         'price_negotiable' => 'boolean',
+        'approx_lat' => 'float',
+        'approx_lng' => 'float',
         'is_featured' => 'boolean',
         'review_flags' => 'array',
         'area_sqft' => 'integer',

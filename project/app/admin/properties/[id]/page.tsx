@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useParams, useSearchParams } from 'next/navigation';
-import { ArrowLeft, CheckCircle2, ExternalLink, Star, XCircle } from 'lucide-react';
+import { ArrowLeft, CheckCircle2, ExternalLink, MapPin, Star, XCircle } from 'lucide-react';
 import { PageHeader } from '@/components/shared/page-header';
 import { DataState } from '@/components/shared/states';
 import { Section, DetailRow } from '@/components/shared/section';
@@ -14,6 +14,7 @@ import { ImageManager } from '@/components/property/image-manager';
 import { VideoManager } from '@/components/property/video-manager';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
+import { Input } from '@/components/ui/input';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useApi } from '@/hooks/use-api';
 import { api } from '@/lib/api';
@@ -89,6 +90,25 @@ export default function AdminPropertyPage() {
                   <Button variant="outline" className="gap-2" onClick={() => run(() => api.post(`/admin/properties/${id}/feature`, { featured: !p.is_featured }), p.is_featured ? 'Removed from featured' : 'Marked as featured')}>
                     <Star className={`h-4 w-4 ${p.is_featured ? 'fill-accent text-accent' : ''}`} /> {p.is_featured ? 'Unfeature' : 'Feature'}
                   </Button>
+                  <ActionDialog
+                    trigger={<Button variant="outline" className="gap-2"><MapPin className="h-4 w-4" /> {p.approx_lat != null ? 'Map position' : 'Set map position'}</Button>}
+                    title="Approximate map position"
+                    description="Verify the position yourself before saving. Visitors only ever see it rounded to about 300 m, never the exact point. Leave both empty to remove it."
+                    confirmLabel="Save position"
+                    onConfirm={async (fd) => {
+                      const lat = String(fd.get('approx_lat') ?? '').trim();
+                      const lng = String(fd.get('approx_lng') ?? '').trim();
+                      await run(
+                        () => api.post(`/admin/properties/${id}/approx-location`, { approx_lat: lat ? Number(lat) : null, approx_lng: lng ? Number(lng) : null }),
+                        lat && lng ? 'Map position saved' : 'Map position removed'
+                      );
+                    }}
+                  >
+                    <div className="grid grid-cols-2 gap-3">
+                      <label className="grid gap-1 text-sm font-medium">Latitude<Input name="approx_lat" type="number" step="0.000001" min={22.7} max={23.4} placeholder="23.0225" defaultValue={p.approx_lat ?? ''} /></label>
+                      <label className="grid gap-1 text-sm font-medium">Longitude<Input name="approx_lng" type="number" step="0.000001" min={72.2} max={72.9} placeholder="72.5714" defaultValue={p.approx_lng ?? ''} /></label>
+                    </div>
+                  </ActionDialog>
                   {p.is_public && <Button asChild variant="ghost" className="gap-2"><Link href={`/property/${p.slug}`} target="_blank"><ExternalLink className="h-4 w-4" /> View</Link></Button>}
                 </>
               }

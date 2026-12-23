@@ -15,10 +15,14 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 /** Listing moderation. Open to admins and team members with `properties.moderate`. */
 class AdminPropertyController extends Controller
 {
+    /** Farthest an approximate position may be from its locality's centre. */
+    private const MAX_KM_FROM_LOCALITY = 6;
+
     public function __construct(private PropertyWorkflow $workflow, private AuditLogger $audit) {}
 
     public function index(Request $request): AnonymousResourceCollection
@@ -137,6 +141,36 @@ class AdminPropertyController extends Controller
         $old = $property->is_featured;
         $property->forceFill(['is_featured' => $data['featured']])->save();
         $this->audit->log('property.featured_changed', $property, ['is_featured' => $old], ['is_featured' => $property->is_featured]);
+
+        return new OwnerPropertyResource($property->load(['locality', 'images', 'owner']));
+    }
+
+    /**
+     * Sets or clears the team-verified approximate position of a listing. It must lie within
+     * MAX_KM_FROM_LOCALITY of its locality's centre when that centre is known.
+     */
+    public function approxLocation(Request $request, Property $property): OwnerPropertyResource
+    {
+        $this->authorize('moderate', $property);
+        $data = $request->validate([
+            'approx_lat' => ['nullable', 'numeric', 'between:22.7,23.4', 'required_with:approx_lng'],
+            'approx_lng' => ['nullable', 'numeric', 'between:72.2,72.9', 'required_with:approx_lat'],
+        ]);
+        $lat = isset($data['approx_lat']) ? (float) $data['approx_lat'] : null;
+        $lng = isset($data['approx_lng']) ? (float) $data['approx_lng'] : null;
+
+        if ($lat !== null && $lng !== null) {
+            $distance = $property->locality?->distanceFromCentreKm($lat, $lng);
+            if ($distance !== null && $distance > self::MAX_KM_FROM_LOCALITY) {
+                throw ValidationException::withMessages([
+                    'approx_lat' => sprintf('This position is %.1f km from the centre of %s. Check the locality or the position.', $distance, $property->locality->name),
+                ]);
+            }
+        }
+
+        $old = ['approx_lat' => $property->approx_lat, 'approx_lng' => $property->approx_lng];
+        $property->forceFill(['approx_lat' => $lat, 'approx_lng' => $lng])->save();
+        $this->audit->log('property.approx_location_changed', $property, $old, ['approx_lat' => $lat, 'approx_lng' => $lng]);
 
         return new OwnerPropertyResource($property->load(['locality', 'images', 'owner']));
     }

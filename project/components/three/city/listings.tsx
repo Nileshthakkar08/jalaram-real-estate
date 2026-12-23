@@ -7,11 +7,12 @@
  * price tags. Positions are illustrative (somewhere in the locality's zone), never the address.
  */
 
-import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
-import { useFrame, type ThreeEvent } from '@react-three/fiber';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useFrame, useThree, type ThreeEvent } from '@react-three/fiber';
+import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib';
 import { Html } from '@react-three/drei';
 import * as THREE from 'three';
-import { listingPrice } from '@/lib/format';
+import { listingLabel } from '@/lib/home-quest/discovery';
 import { listingShape, type ListingShape, type PlacedListing } from '@/lib/home-quest/listings';
 import type { ZoneId } from '@/lib/home-quest/zones';
 import { CITY } from './shared';
@@ -24,7 +25,33 @@ type Props = {
   selectedListing: number | null;
   animate: boolean;
   onSelect: (listing: PlacedListing) => void;
+  /** A filter is active: the listings passed in are the matches, so label them even from afar when few. */
+  filtering?: boolean;
 };
+
+/** Camera distance below which every listing shows its price label (with hysteresis). */
+const NEAR_IN = 8.5;
+const NEAR_OUT = 10;
+/** With a filter on, label every match from any distance when there are at most this many. */
+const FEW_MATCHES = 8;
+
+/** True while the camera is close enough to read individual price labels. */
+function useNear() {
+  const [near, setNear] = useState(false);
+  const controls = useThree((state) => state.controls) as OrbitControlsImpl | null;
+  const camera = useThree((state) => state.camera);
+  const nearRef = useRef(false);
+  useFrame(() => {
+    if (!controls) return;
+    const d = camera.position.distanceTo(controls.target);
+    const next = nearRef.current ? d < NEAR_OUT : d < NEAR_IN;
+    if (next !== nearRef.current) {
+      nearRef.current = next;
+      setNear(next);
+    }
+  });
+  return near;
+}
 
 type Body = { w: number; d: number; h: number; style: keyof typeof FACADE_STYLE; color: string; floorH: number; bayW: number };
 
@@ -45,13 +72,18 @@ function heightOf(listing: PlacedListing) {
   return shape === 'plot' ? 0.04 : BODY[shape].h;
 }
 
-function tagText(listing: PlacedListing) {
-  const p = listing.property;
-  const price = listingPrice(p.price, p.listing_purpose);
-  return p.bedrooms ? `${price} · ${p.bedrooms} BHK` : price;
-}
-
-export function CityListings({ listings, selectedZone, selectedListing, animate, onSelect }: Props) {
+export function CityListings({ listings, selectedZone, selectedListing, animate, onSelect, filtering = false }: Props) {
+  const near = useNear();
+  // Stagger labels within a zone (west to east) so neighbouring tags do not sit on top of each other.
+  const tagLift = useMemo(() => {
+    const lift = new Map<number, number>();
+    const byZone = new Map<string, PlacedListing[]>();
+    for (const l of listings) byZone.set(l.zone, [...(byZone.get(l.zone) ?? []), l]);
+    byZone.forEach((list) => [...list].sort((a, b) => a.x - b.x || a.z - b.z).forEach((l, i) => lift.set(l.property.id, (i % 3) * 0.13)));
+    return lift;
+  }, [listings]);
+  const showTag = (l: PlacedListing) =>
+    l.property.id === selectedListing || l.zone === selectedZone || near || (filtering && listings.length <= FEW_MATCHES);
   const buildings = useMemo(() => listings.filter((l) => listingShape(l.property.property_type) !== 'plot'), [listings]);
   const plots = useMemo(() => listings.filter((l) => listingShape(l.property.property_type) === 'plot'), [listings]);
 
@@ -227,22 +259,28 @@ export function CityListings({ listings, selectedZone, selectedListing, animate,
 
       {selected && <mesh ref={ringRef} geometry={assets.ring} material={assets.ringMat} position={[selected.x, 0.02, selected.z]} />}
 
-      {/* Price tags for the zone being explored. */}
-      {listings
-        .filter((l) => l.zone === selectedZone)
-        .map((l) => (
-          <Html key={`t-${l.property.id}`} position={[l.x, 0.012 + heightOf(l) + 0.3, l.z]} center zIndexRange={[6, 0]} className="hq-listing-tag-wrap">
-            <button
-              type="button"
-              className="hq-listing-tag"
-              data-selected={l.property.id === selectedListing}
-              tabIndex={-1}
-              onClick={() => onSelect(l)}
-            >
-              {tagText(l)}
-            </button>
-          </Html>
-        ))}
+      {/* Price labels: the zone being explored, every home when the camera is close, and the matches
+          of a filter when there are only a few. Zone labels carry the counts from afar. */}
+      {listings.filter(showTag).map((l) => (
+        <Html
+          key={`t-${l.property.id}`}
+          position={[l.x, 0.012 + heightOf(l) + 0.3 + (tagLift.get(l.property.id) ?? 0), l.z]}
+          center
+          zIndexRange={[l.property.id === selectedListing ? 8 : 6, 0]}
+          className="hq-listing-tag-wrap"
+        >
+          <button
+            type="button"
+            className="hq-listing-tag"
+            data-selected={l.property.id === selectedListing}
+            tabIndex={-1}
+            onClick={() => onSelect(l)}
+          >
+            <span className="hq-listing-tag-dot" aria-hidden="true" />
+            {listingLabel(l.property)}
+          </button>
+        </Html>
+      ))}
     </group>
   );
 }

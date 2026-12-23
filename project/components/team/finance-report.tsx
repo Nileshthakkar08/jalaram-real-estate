@@ -11,6 +11,7 @@ import { useApi } from '@/hooks/use-api';
 import { qs } from '@/lib/api';
 import { formatMoney, formatPriceShort, todayISO } from '@/lib/format';
 import { selectClass } from '@/components/shared/form-field';
+import { SearchableSelect } from '@/components/shared/searchable-select';
 import type { FinanceReport, FinanceRow } from '@/lib/types';
 
 function firstOfYear() {
@@ -83,10 +84,7 @@ export function FinanceReportView({ endpoint }: { endpoint: '/team/brokerage/sum
             </div>
             <div className="min-w-44 space-y-1">
               <Label htmlFor="fr-locality">Locality</Label>
-              <select id="fr-locality" className={selectClass} value={localityId} onChange={(e) => setLocalityId(e.target.value)}>
-                <option value="">All localities</option>
-                {(localities?.data ?? []).map((locality) => <option key={locality.id} value={locality.id}>{locality.name}</option>)}
-              </select>
+              <SearchableSelect id="fr-locality" value={localityId} onValueChange={setLocalityId} options={(localities?.data ?? []).map((locality) => ({ value: String(locality.id), label: locality.name }))} placeholder="All localities" clearLabel="All localities" searchPlaceholder="Search localities…" />
             </div>
             <div className="min-w-48 space-y-1">
               <Label htmlFor="fr-staff">Team member</Label>

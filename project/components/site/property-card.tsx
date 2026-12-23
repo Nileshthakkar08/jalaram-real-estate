@@ -3,13 +3,14 @@
 import Link from 'next/link';
 import Image from 'next/image';
 import { useEffect, useState, type MouseEvent } from 'react';
-import { MapPin, Maximize, BedDouble, Bath, Share2, Video, ArrowRight, Heart } from 'lucide-react';
+import { MapPin, Maximize, BedDouble, Bath, Share2, Video, ArrowRight, Heart, Scale } from 'lucide-react';
 import { formatAreaShort, formatDate, listingPrice, propertyTypeLabel } from '@/lib/format';
 import type { PublicProperty } from '@/lib/types';
 import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
 import { toast } from '@/hooks/use-toast';
 import { readSavedPropertySlugs, writeSavedPropertySlugs } from '@/lib/saved-properties';
+import { COMPARE_EVENT, COMPARE_MAX, readCompare, toggleCompare } from '@/lib/compare';
 
 interface PropertyCardProps {
   property: PublicProperty;
@@ -22,6 +23,7 @@ export function PropertyCard({ property, className }: PropertyCardProps) {
   const source = property.cover_image?.url || FALLBACK_IMAGE;
   const [failedSource, setFailedSource] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
+  const [compared, setCompared] = useState(false);
   const imageUrl = failedSource === source ? FALLBACK_IMAGE : source;
   const hasBedroomCount = typeof property.bedrooms === 'number' && property.bedrooms > 0;
   const hasBathroomCount = typeof property.bathrooms === 'number' && property.bathrooms > 0;
@@ -32,7 +34,20 @@ export function PropertyCard({ property, className }: PropertyCardProps) {
 
   useEffect(() => {
     setSaved(readSavedPropertySlugs().includes(property.slug));
+    const sync = () => setCompared(readCompare().includes(property.slug));
+    sync();
+    window.addEventListener(COMPARE_EVENT, sync);
+    return () => window.removeEventListener(COMPARE_EVENT, sync);
   }, [property.slug]);
+
+  const compare = (event: MouseEvent<HTMLButtonElement>) => {
+    event.preventDefault();
+    event.stopPropagation();
+    const result = toggleCompare(property.slug);
+    if (result === 'full') toast({ title: `Compare up to ${COMPARE_MAX} homes`, description: 'Remove one from your compare list first.' });
+    else if (result === 'added') toast({ title: 'Added to compare', description: readCompare().length >= 2 ? 'Open Compare homes to see them side by side.' : 'Pick one more home to compare.' });
+    else if (result === 'removed') toast({ title: 'Removed from compare' });
+  };
 
   const toggleSaved = (event: MouseEvent<HTMLButtonElement>) => {
     event.preventDefault();
@@ -101,6 +116,15 @@ export function PropertyCard({ property, className }: PropertyCardProps) {
           aria-pressed={saved}
         >
           <Heart className={`h-4 w-4 ${saved ? 'fill-current text-rose-600' : ''}`} aria-hidden="true" />
+        </button>
+        <button
+          type="button"
+          onClick={compare}
+          className="absolute right-[6.25rem] top-3 z-10 flex h-10 w-10 items-center justify-center rounded-full border border-white/70 bg-white/95 text-primary shadow-sm transition-colors hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 aria-pressed:bg-primary aria-pressed:text-primary-foreground"
+          aria-label={`${compared ? 'Remove' : 'Add'} ${property.title} ${compared ? 'from' : 'to'} compare`}
+          aria-pressed={compared}
+        >
+          <Scale className="h-4 w-4" aria-hidden="true" />
         </button>
         <button
           type="button"

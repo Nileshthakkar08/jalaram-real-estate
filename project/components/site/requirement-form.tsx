@@ -9,6 +9,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { Checkbox } from '@/components/ui/checkbox';
 import { VoiceInputButton } from '@/components/shared/voice-input-button';
+import { SearchableSelect } from '@/components/shared/searchable-select';
 import { BUSINESS, whatsappLink } from '@/lib/business';
 import { usePublicSettings } from '@/lib/settings-context';
 import { cn } from '@/lib/utils';
@@ -220,13 +221,15 @@ export function RequirementForm({ localities }: { localities: Locality[] }) {
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="space-y-1.5">
           <Label htmlFor={id('area')}>Preferred area</Label>
-          <select id={id('area')} value={area} onChange={(e) => setArea(e.target.value)} className={selectClass}>
-            <option value="">Any area</option>
-            {localities.map((l) => (
-              <option key={l.id} value={String(l.id)}>{l.name}</option>
-            ))}
-            <option value={OTHER_AREA}>Other (type it)</option>
-          </select>
+          <SearchableSelect
+            id={id('area')}
+            value={area}
+            onValueChange={setArea}
+            options={[...localities.map((l) => ({ value: String(l.id), label: l.name })), { value: OTHER_AREA, label: 'Other (type it)' }]}
+            placeholder="Any area"
+            clearLabel="Any area"
+            searchPlaceholder="Search Ahmedabad localities…"
+          />
         </div>
         <div className="space-y-1.5">
           <Label htmlFor={id('budget')}>{purpose === 'rent' ? 'Monthly rent' : 'Budget'}</Label>

@@ -29,6 +29,10 @@ export function CatalogAdmin({ kind }: { kind: 'localities' | 'amenities' }) {
           <Field label="URL slug" htmlFor={`c-slug-${item?.id ?? 'new'}`} hint="Leave blank to generate from the name."><Input id={`c-slug-${item?.id ?? 'new'}`} name="slug" defaultValue={item?.slug} /></Field>
           <Textarea name="description" placeholder="Short description for the area page" defaultValue={item?.description ?? ''} />
           <Field label="Image URL (https)" htmlFor={`c-img-${item?.id ?? 'new'}`} hint="Use an image you have the rights to. Leave blank for the default design."><Input id={`c-img-${item?.id ?? 'new'}`} name="image_url" type="url" defaultValue={item?.image_url ?? ''} /></Field>
+          <div className="grid grid-cols-2 gap-3">
+            <Field label="Centre latitude" htmlFor={`c-lat-${item?.id ?? 'new'}`} hint="The middle of the area, not a property. Both or neither."><Input id={`c-lat-${item?.id ?? 'new'}`} name="centre_lat" type="number" step="0.000001" min={22.7} max={23.4} placeholder="23.0225" defaultValue={item && 'centre_lat' in item ? item.centre_lat ?? '' : ''} /></Field>
+            <Field label="Centre longitude" htmlFor={`c-lng-${item?.id ?? 'new'}`} hint="Used to suggest the nearest area to visitors."><Input id={`c-lng-${item?.id ?? 'new'}`} name="centre_lng" type="number" step="0.000001" min={72.2} max={72.9} placeholder="72.5714" defaultValue={item && 'centre_lng' in item ? item.centre_lng ?? '' : ''} /></Field>
+          </div>
         </>
       )}
       <div className="grid grid-cols-2 gap-3">
@@ -40,7 +44,11 @@ export function CatalogAdmin({ kind }: { kind: 'localities' | 'amenities' }) {
 
   const payload = (fd: FormData) => ({
     name: fd.get('name'), is_active: fd.get('is_active') === 'on', sort_order: Number(fd.get('sort_order') || 0),
-    ...(isLocality ? { slug: fd.get('slug') || null, description: fd.get('description') || null, image_url: fd.get('image_url') || null } : {}),
+    ...(isLocality ? {
+      slug: fd.get('slug') || null, description: fd.get('description') || null, image_url: fd.get('image_url') || null,
+      centre_lat: fd.get('centre_lat') ? Number(fd.get('centre_lat')) : null,
+      centre_lng: fd.get('centre_lng') ? Number(fd.get('centre_lng')) : null,
+    } : {}),
   });
 
   return (

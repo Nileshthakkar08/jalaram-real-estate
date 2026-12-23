@@ -2,14 +2,13 @@
 
 use App\Http\Controllers\Api\Admin\AdminController;
 use App\Http\Controllers\Api\Admin\AdminPropertyController;
-use App\Http\Controllers\Api\Admin\NotificationManagementController;
 use App\Http\Controllers\Api\Admin\BrokerageRuleController;
 use App\Http\Controllers\Api\Admin\CatalogAdminController;
+use App\Http\Controllers\Api\Admin\NotificationManagementController;
 use App\Http\Controllers\Api\Admin\PremiumServiceAdminController;
 use App\Http\Controllers\Api\Admin\PremiumServiceRequestAdminController;
 use App\Http\Controllers\Api\Admin\UserController;
 use App\Http\Controllers\Api\AuthController;
-use App\Http\Controllers\Api\WhatsAppWebhookController;
 use App\Http\Controllers\Api\Owner\OwnerPropertyController;
 use App\Http\Controllers\Api\Owner\PropertyImageController;
 use App\Http\Controllers\Api\Owner\PropertyVideoController;
@@ -28,6 +27,7 @@ use App\Http\Controllers\Api\Team\PremiumServiceWorkController;
 use App\Http\Controllers\Api\Team\SiteVisitController;
 use App\Http\Controllers\Api\Team\TeamDashboardController;
 use App\Http\Controllers\Api\Team\TeamPropertyController;
+use App\Http\Controllers\Api\WhatsAppWebhookController;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('v1')->group(function () {
@@ -51,6 +51,7 @@ Route::prefix('v1')->group(function () {
 
     Route::middleware('throttle:enquiries')->group(function () {
         Route::post('enquiries', [EnquiryController::class, 'store']);
+        Route::post('seller-leads', [EnquiryController::class, 'sellerLead']);
         Route::post('site-visit-requests', [EnquiryController::class, 'siteVisit']);
         Route::post('premium-service-requests', [PremiumServiceController::class, 'submitEnquiry']);
     });
@@ -161,6 +162,7 @@ Route::prefix('v1')->group(function () {
         Route::post('properties/{property}/request-changes', [AdminPropertyController::class, 'requestChanges']);
         Route::post('properties/{property}/status', [AdminPropertyController::class, 'status']);
         Route::post('properties/{property}/feature', [AdminPropertyController::class, 'feature']);
+        Route::post('properties/{property}/approx-location', [AdminPropertyController::class, 'approxLocation']);
         Route::post('properties/{property}/images', [PropertyImageController::class, 'store'])->middleware('throttle:uploads');
         Route::put('properties/{property}/images/order', [PropertyImageController::class, 'reorder']);
         Route::delete('properties/{property}/images/{image}', [PropertyImageController::class, 'destroy']);
