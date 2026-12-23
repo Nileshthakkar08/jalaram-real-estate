@@ -1,5 +1,0 @@
-{
-  "/page": "app/page.js",
-  "/offline/page": "app/offline/page.js",
-  "/icon.png/route": "app/icon.png/route.js"
-}
