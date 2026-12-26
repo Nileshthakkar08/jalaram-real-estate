@@ -1,0 +1,75 @@
+#!/usr/bin/env bash
+# AAPNU HOMES — points the Nginx frontend upstream at a local port. The ONLY thing the deploy user
+# may run as root (see the sudoers line in docs/DEPLOYMENT.md).
+#
+# Install once, as root:  install -o root -g root -m 0755 aapnu-frontend-switch /usr/local/sbin/
+#
+#   aapnu-frontend-switch <port>   rewrite the upstream file, `nginx -t`, reload; restores the
+#                                  previous file and leaves Nginx untouched if the test fails
+#   aapnu-frontend-switch --show   print the port the frontend upstream points at
+#
+# It edits one file, /etc/nginx/conf.d/aapnu-frontend-upstream.conf, which holds only the
+# `upstream aapnu_frontend` block. Server blocks, SSL, the API, Sanctum and storage routes are
+# never touched.
+set -Eeuo pipefail
+PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+
+CONF=/etc/nginx/conf.d/aapnu-frontend-upstream.conf
+BACKUP_DIR=/var/backups/aapnu-nginx
+
+current_port() {
+  [[ -f "$CONF" ]] || return 0
+  sed -nE 's/^[[:space:]]*server[[:space:]]+127\.0\.0\.1:([0-9]+).*/\1/p' "$CONF" | head -n 1
+}
+
+if [[ "${1:-}" == "--show" ]]; then
+  current_port
+  exit 0
+fi
+
+PORT="${1:-}"
+if ! [[ "$PORT" =~ ^[0-9]{4,5}$ ]] || ((PORT < 1024 || PORT > 65535)); then
+  echo "usage: aapnu-frontend-switch <port 1024-65535> | --show" >&2
+  exit 2
+fi
+if [[ $EUID -ne 0 ]]; then
+  echo "aapnu-frontend-switch must run as root (sudo)" >&2
+  exit 2
+fi
+# Never point the site at a port nothing listens on.
+if [[ -z "$(ss -Hltn "sport = :$PORT" 2>/dev/null)" ]]; then
+  echo "nothing is listening on 127.0.0.1:$PORT; upstream not changed" >&2
+  exit 3
+fi
+
+install -d -m 0700 "$BACKUP_DIR"
+stamp=$(date +%Y%m%d-%H%M%S)
+backup=""
+if [[ -f "$CONF" ]]; then
+  backup="$BACKUP_DIR/aapnu-frontend-upstream.$stamp.conf"
+  cp -a "$CONF" "$backup"
+fi
+
+tmp=$(mktemp /etc/nginx/conf.d/.aapnu-frontend-upstream.XXXXXX)
+cat >"$tmp" <<EOF
+# Managed by /usr/local/sbin/aapnu-frontend-switch. Do not edit by hand.
+# Switched $(date -Iseconds) by ${SUDO_USER:-root}.
+upstream aapnu_frontend {
+    server 127.0.0.1:$PORT;
+}
+EOF
+chmod 0644 "$tmp"
+mv -f "$tmp" "$CONF"
+
+if ! nginx -t >/dev/null 2>&1; then
+  if [[ -n "$backup" ]]; then cp -a "$backup" "$CONF"; else rm -f "$CONF"; fi
+  echo "nginx -t failed with the new upstream; previous file restored, Nginx not reloaded:" >&2
+  nginx -t >&2 || true
+  exit 1
+fi
+
+systemctl reload nginx
+echo "frontend upstream -> 127.0.0.1:$PORT (previous: ${backup:-none})"
+
+# Keep the 50 newest backups.
+ls -1t "$BACKUP_DIR"/aapnu-frontend-upstream.*.conf 2>/dev/null | tail -n +51 | xargs -r rm -f

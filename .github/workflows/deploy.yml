@@ -1,0 +1,177 @@
+# AAPNU HOMES frontend: build the Next.js standalone release in CI, ship it to the server, start it
+# on a test port, health-check it, and (in live mode only) switch Nginx to it.
+# Laravel (api/) is not deployed by this workflow. See docs/DEPLOYMENT.md.
+name: Deploy frontend
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'project/**'
+      - 'deploy/**'
+      - '.github/workflows/deploy.yml'
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: 'stage: start + health-check on a test port only. live: also switch production traffic.'
+        type: choice
+        options: [stage, live]
+        default: stage
+
+# One deploy at a time; a newer push waits instead of cancelling a deploy halfway.
+concurrency:
+  group: production-frontend-deploy
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  NEXT_TELEMETRY_DISABLED: '1'
+
+jobs:
+  build:
+    name: Build standalone release
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: project
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: project/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Type check
+        run: npm run typecheck
+
+      - name: Unit tests
+        run: npm test
+
+      - name: Build
+        env:
+          NODE_ENV: production
+          # Baked into the build: the /api, /sanctum and /storage rewrites (used when a request
+          # reaches Next.js directly, e.g. the health check on the test port).
+          API_PROXY_TARGET: ${{ vars.API_PROXY_TARGET || 'https://api.aapnuhomes.com' }}
+          # Baked into the browser bundle (canonical URLs, sharing).
+          NEXT_PUBLIC_SITE_URL: ${{ vars.NEXT_PUBLIC_SITE_URL || 'https://aapnuhomes.com' }}
+          # Used only while pre-rendering pages during the build; the running server reads its own
+          # value from shared/frontend.env. The optional key avoids API rate limits during the build.
+          API_INTERNAL_URL: ${{ vars.BUILD_API_INTERNAL_URL || 'https://api.aapnuhomes.com' }}
+          API_INTERNAL_KEY: ${{ secrets.BUILD_API_INTERNAL_KEY }}
+        run: npm run build
+
+      - name: Package release
+        run: |
+          set -euo pipefail
+          test -f .next/standalone/server.js
+          test -f .next/BUILD_ID
+          rm -rf dist && mkdir -p dist/release/.next
+          cp -a .next/standalone/. dist/release/
+          cp -a .next/static dist/release/.next/static
+          cp -a public dist/release/public
+          # Never ship environment files: the server supplies the runtime environment.
+          find dist/release -name '.env*' -type f -not -path '*/node_modules/*' -print -delete
+          printf 'sha=%s\nrun=%s\nbuilt=%s\n' "$GITHUB_SHA" "$GITHUB_RUN_ID" "$(date -u +%FT%TZ)" > dist/release/RELEASE_INFO
+          tar -C dist/release -czf dist/release.tgz .
+          (cd dist && sha256sum release.tgz > release.tgz.sha256)
+          echo "Build ID: $(cat .next/BUILD_ID)"
+          du -sh dist/release.tgz
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: frontend-release
+          path: |
+            project/dist/release.tgz
+            project/dist/release.tgz.sha256
+          retention-days: 7
+          if-no-files-found: error
+
+  deploy:
+    name: Deploy (${{ github.event_name == 'workflow_dispatch' && inputs.mode || vars.DEPLOY_MODE || 'stage' }})
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    # Add required reviewers to this environment in GitHub to approve each deploy by hand.
+    environment:
+      name: production
+      url: https://aapnuhomes.com
+    env:
+      # Until the repository variable DEPLOY_MODE is set to "live", pushes only stage releases.
+      DEPLOY_MODE: ${{ github.event_name == 'workflow_dispatch' && inputs.mode || vars.DEPLOY_MODE || 'stage' }}
+      REMOTE_BASE: /var/www/jalaram
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: deploy
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: frontend-release
+          path: dist
+
+      - name: Check deploy mode
+        run: |
+          case "$DEPLOY_MODE" in stage|live) echo "Deploy mode: $DEPLOY_MODE" ;; *) echo "::error::DEPLOY_MODE must be stage or live"; exit 1 ;; esac
+
+      - name: Configure SSH
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+        run: |
+          set -euo pipefail
+          for v in DEPLOY_HOST DEPLOY_USER DEPLOY_SSH_KEY; do
+            [ -n "${!v}" ] || { echo "::error::Repository secret $v is not set"; exit 1; }
+          done
+          install -d -m 700 ~/.ssh
+          (umask 077; printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/deploy_key)
+          if [ -n "$DEPLOY_KNOWN_HOSTS" ]; then
+            printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          else
+            echo "::warning::DEPLOY_KNOWN_HOSTS is not set; trusting the host key found now. Add the secret to pin it."
+            ssh-keyscan -T 15 -t ed25519 "$DEPLOY_HOST" > ~/.ssh/known_hosts 2>/dev/null
+          fi
+          chmod 600 ~/.ssh/known_hosts
+          cat > ~/.ssh/config <<EOF
+          Host deploy-target
+            HostName $DEPLOY_HOST
+            User $DEPLOY_USER
+            IdentityFile ~/.ssh/deploy_key
+            IdentitiesOnly yes
+            StrictHostKeyChecking yes
+            ServerAliveInterval 30
+            ConnectTimeout 20
+          EOF
+          chmod 600 ~/.ssh/config
+
+      - name: Upload release
+        run: |
+          set -euo pipefail
+          DROP="$REMOTE_BASE/incoming/${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          echo "DROP=$DROP" >> "$GITHUB_ENV"
+          ssh deploy-target "mkdir -p '$DROP/scripts'"
+          scp -q dist/release.tgz dist/release.tgz.sha256 "deploy-target:$DROP/"
+          scp -q deploy/server/aapnu-deploy.sh deploy/server/health-check.sh deploy/server/rollback.sh "deploy-target:$DROP/scripts/"
+
+      - name: Deploy release
+        run: |
+          set -euo pipefail
+          SUM=$(cut -d' ' -f1 dist/release.tgz.sha256)
+          ssh deploy-target "bash '$DROP/scripts/aapnu-deploy.sh' deploy '$DROP/release.tgz' --mode '$DEPLOY_MODE' --sha '$GITHUB_SHA' --sha256 '$SUM'"
+
+      - name: Remove SSH key
+        if: always()
+        run: rm -f ~/.ssh/deploy_key ~/.ssh/config

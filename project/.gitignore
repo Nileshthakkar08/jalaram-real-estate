@@ -38,3 +38,4 @@ next-env.d.ts
 
 # Next.js generated build artifacts
 /.next-hq/
+/dist/

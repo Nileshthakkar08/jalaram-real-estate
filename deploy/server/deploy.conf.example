@@ -1,0 +1,29 @@
+# /var/www/jalaram/shared/deploy.conf — optional overrides for aapnu-deploy.sh (shell syntax).
+# Copy what you need; anything left out uses the default shown.
+
+# Public host checked after every switch (through local Nginx, no DNS needed).
+#PUBLIC_HOST="aapnuhomes.com"
+
+# Ports new releases may use on 127.0.0.1. Keep clear of 3000, 3100, 3200, 3300 (existing PM2 apps).
+#PORT_MIN=3401
+#PORT_MAX=3499
+
+# Release folders kept on disk besides the live and previous ones.
+#KEEP_RELEASES=5
+
+# 1 = leave the previous release running after a switch (instant rollback, ~150-250 MB RAM).
+# 0 = stop it (rollback restarts it in a few seconds). Consider 0 on the 1 GB server.
+#KEEP_PREVIOUS_RUNNING=1
+
+# PM2 restarts a release that grows past this.
+#MAX_MEMORY_RESTART="450M"
+
+# Refuse to start a release when RAM + free swap is below this (MB).
+#MIN_AVAILABLE_MB=300
+
+# Full paths when node/pm2 are not on the deploy user's non-interactive PATH (e.g. nvm installs).
+#NODE_BIN="/usr/bin/node"
+#PM2_BIN="/usr/bin/pm2"
+
+# Keys that must exist in shared/frontend.env (values are never printed).
+#REQUIRED_ENV_KEYS="API_INTERNAL_URL NEXT_PUBLIC_SITE_URL"
