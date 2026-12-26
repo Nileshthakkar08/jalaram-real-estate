@@ -5,6 +5,7 @@ import { Check, Lock, Share2, Trophy, X } from 'lucide-react';
 import type { QuestProgress } from '@/lib/home-quest/progress';
 import { badgeStates, missionStates, type Badge } from '@/lib/home-quest/missions';
 import { absoluteUrl, makeShareCard, shareDiscovery } from '@/lib/share';
+import { CityCard } from './city-card';
 
 async function shareBadge(badge: Badge): Promise<string | null> {
   const url = absoluteUrl('/home-quest');
@@ -20,7 +21,7 @@ export function QuestButton({ progress, onOpen }: { progress: QuestProgress; onO
   return (
     <button type="button" className="hq-quest-btn" onClick={onOpen} aria-label={`Today's Home Quest, ${done} of ${states.length} missions done`}>
       <Trophy aria-hidden="true" />
-      <span className="hq-quest-btn-text">Today&apos;s Home Quest</span>
+      <span className="hq-quest-btn-text"><span className="hq-quest-btn-today">Today&apos;s </span>Home Quest</span>
       <span className="hq-quest-btn-count">{done}/{states.length}</span>
     </button>
   );
@@ -50,16 +51,19 @@ export function QuestSheet({ progress, onClose }: { progress: QuestProgress; onC
   }, [notice]);
 
   return (
-    <section className="hq-zone-card hq-quest-sheet" role="dialog" aria-modal="false" aria-labelledby="hq-quest-title">
-      <div className="hq-quest-head">
-        <div>
-          <p className="hq-eyebrow">Explore, learn, decide</p>
-          <h3 id="hq-quest-title">Today&apos;s Home Quest</h3>
-        </div>
-        <button ref={closeRef} type="button" className="hq-zone-close" onClick={onClose} aria-label="Close Today's Home Quest">
-          <X aria-hidden="true" />
-        </button>
-      </div>
+    <CityCard
+      as="section"
+      className="hq-quest-sheet"
+      role="dialog"
+      aria-modal="false"
+      aria-labelledby="hq-quest-title"
+      eyebrow="Explore, learn, decide"
+      title="Today's Home Quest"
+      titleId="hq-quest-title"
+      onClose={onClose}
+      closeLabel="Close Today's Home Quest"
+      closeRef={closeRef}
+    >
 
       <ol className="hq-missions">
         {missions.map(({ mission, current, done }) => (
@@ -96,7 +100,7 @@ export function QuestSheet({ progress, onClose }: { progress: QuestProgress; onC
       </ul>
       {notice && <p className="hq-sheet-notice" role="status">{notice}</p>}
       <p className="hq-quest-note">Progress is kept on this device only. No sign-in needed.</p>
-    </section>
+    </CityCard>
   );
 }
 

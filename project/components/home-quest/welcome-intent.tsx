@@ -1,6 +1,7 @@
 'use client';
 
-import { ArrowRight, Home, KeyRound, Tag, X } from 'lucide-react';
+import { ArrowRight, Home, KeyRound, Tag } from 'lucide-react';
+import { CityCard } from './city-card';
 
 export const WELCOME_KEY = 'aapnu.cityWelcome.v1';
 
@@ -29,12 +30,14 @@ export function rememberWelcome() {
  */
 export function WelcomeIntent({ onChoose, onSell, onClose }: { onChoose: (intent: 'sale' | 'rent') => void; onSell: () => void; onClose: () => void }) {
   return (
-    <aside className="hq-zone-card hq-welcome-card" aria-labelledby="hq-welcome-title">
-      <button type="button" className="hq-zone-close" onClick={onClose} aria-label="Close">
-        <X aria-hidden="true" />
-      </button>
-      <p className="hq-eyebrow">Welcome to AAPNU HOMES</p>
-      <h3 id="hq-welcome-title">Looking to buy, rent or sell?</h3>
+    <CityCard
+      className="hq-welcome-card"
+      aria-labelledby="hq-welcome-title"
+      eyebrow="Welcome to AAPNU HOMES"
+      title="Looking to buy, rent or sell?"
+      titleId="hq-welcome-title"
+      onClose={onClose}
+    >
       <div className="hq-welcome-options">
         <button type="button" onClick={() => onChoose('sale')}>
           <Home aria-hidden="true" />
@@ -52,6 +55,6 @@ export function WelcomeIntent({ onChoose, onSell, onClose }: { onChoose: (intent
           <ArrowRight aria-hidden="true" />
         </button>
       </div>
-    </aside>
+    </CityCard>
   );
 }

@@ -290,6 +290,39 @@
 }
 .hq-zone-actions { margin-top: 1rem; display: flex; flex-wrap: wrap; gap: 0.5rem; }
 
+/* City cards (see CityCard): the header (title, close) and the footer (actions) stay in place and
+   only the body scrolls. A scroll that reaches the end of the body stops there instead of moving
+   the page behind the map. */
+.hq-zone-card.hq-city-card { display: flex; flex-direction: column; overflow: hidden; padding: 0; }
+.hq-card-head { flex: none; display: flex; align-items: flex-start; gap: 0.5rem; padding: 1.1rem 0.6rem 0.6rem 1.2rem; }
+.hq-card-head-main { flex: 1 1 auto; min-width: 0; }
+.hq-card-head-tools { flex: none; display: flex; gap: 0.15rem; }
+.hq-card-head .hq-zone-close { position: static; }
+.hq-card-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  padding: 0 1.2rem 1.1rem;
+}
+.hq-card-body > :first-child { margin-top: 0; }
+.hq-card-foot {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.7rem 1.2rem 0.95rem;
+  border-top: 1px solid var(--hq-line);
+  background: #fff;
+}
+.hq-card-foot > .hq-zone-listings-more { margin-top: 0; }
+@media (max-width: 767px) {
+  .hq-card-head { padding: 0.9rem 0.5rem 0.5rem 1rem; }
+  .hq-card-body { padding: 0 1rem 1rem; }
+  .hq-card-foot { padding: 0.6rem 1rem 0.8rem; }
+}
+
 .hq-zone-chips { display: flex; flex-wrap: wrap; gap: 0.45rem; }
 .hq-zone-chips button {
   min-height: 38px;
@@ -498,10 +531,8 @@
 .hq-zone-listings-more { display: inline-flex; align-items: center; gap: 0.3rem; margin-top: 0.5rem; font-size: 0.8rem; font-weight: 600; color: var(--hq-green); }
 .hq-zone-listings-more svg { width: 14px; height: 14px; }
 
-.hq-listing-card { padding-top: 0.75rem; }
 @media (min-width: 768px) { .hq-listing-card { width: 340px; } }
-.hq-listing-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.6rem; }
-.hq-listing-head .hq-zone-close { position: static; }
+.hq-listing-card .hq-card-head { align-items: center; padding-top: 0.75rem; }
 .hq-listing-back { display: inline-flex; align-items: center; gap: 0.35rem; font-size: 0.8rem; font-weight: 600; color: var(--hq-green); }
 .hq-listing-back svg { width: 15px; height: 15px; }
 .hq-listing-photo {
@@ -953,7 +984,6 @@ body:has(.tw-section[data-phase='entering'], .tw-section[data-phase='inside'], .
 
 /* ───────── Property sheet ───────── */
 .hq-sheet-handle { display: none; }
-.hq-listing-head-tools { display: flex; gap: 0.15rem; }
 .hq-sheet-expand { display: none; }
 .hq-listing-photo { display: block; width: 100%; padding: 0; cursor: zoom-in; }
 .hq-listing-photo:disabled { cursor: default; }
@@ -1015,9 +1045,10 @@ body:has(.tw-section[data-phase='entering'], .tw-section[data-phase='inside'], .
 .hq-checklist input { margin-top: 0.15rem; width: 16px; height: 16px; accent-color: #16a34a; }
 @media (max-width: 767px) {
   /* Bottom sheet: drag the handle down to close, up to expand. */
-  .hq-sheet { padding-top: 0.35rem; touch-action: pan-y; transition: max-height 220ms ease; }
+  .hq-sheet { touch-action: pan-y; transition: max-height 220ms ease; }
   .hq-sheet[data-expanded='true'] { max-height: calc(100% - 1rem) !important; top: 0.5rem; z-index: 20; }
-  .hq-sheet-handle { display: grid; place-items: center; height: 22px; margin: 0 -1rem 0.1rem; cursor: grab; touch-action: none; }
+  .hq-sheet-handle { flex: none; display: grid; place-items: center; height: 24px; cursor: grab; touch-action: none; }
+  .hq-sheet .hq-card-head { padding-top: 0; }
   .hq-sheet-handle span { width: 42px; height: 5px; border-radius: 999px; background: rgba(6, 61, 44, 0.22); }
   .hq-sheet-expand { display: grid; }
   .hq-sheet:not([data-expanded='true']) .hq-sheet-more,
@@ -1072,9 +1103,6 @@ body:has(.tw-section[data-phase='entering'], .tw-section[data-phase='inside'], .
 .hq-media-thumbs li { flex: none; }
 
 /* ───────── Today's Home Quest ───────── */
-.hq-quest-sheet { padding-top: 1rem; }
-.hq-quest-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 0.5rem; }
-.hq-quest-head .hq-zone-close { position: static; }
 .hq-zone-card ol.hq-missions { display: grid; gap: 0.45rem; margin-top: 0.8rem; }
 .hq-zone-card .hq-missions li { display: flex; align-items: center; gap: 0.6rem; padding: 0.55rem 0.6rem; border-radius: 12px; background: var(--hq-ivory); }
 .hq-zone-card .hq-missions li::before { display: none; }
@@ -1314,8 +1342,25 @@ body:has(.tw-section[data-phase='entering'], .tw-section[data-phase='inside'], .
   .hq-tools-zoom { display: none; }
 
   .hq-stage-discover { top: calc(0.5rem + 40px + 0.5rem); bottom: 2.5rem; left: 0.6rem; right: 0.6rem; width: auto; }
-  .hq-discover-chips { margin-right: -0.6rem; padding-right: 0.6rem; scroll-padding-inline: 0.6rem; }
-  .hq-stage-discover-side { right: 3.6rem; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+  /* Scrolls sideways inside the stage. The vertical and left padding keep each chip's ring border
+     from being cut off by the scroll box; the ::after spacer gives the last chip room at the end,
+     because iOS Safari ignores end padding in a scrolling flex row. */
+  .hq-discover-chips {
+    margin-right: 0;
+    padding: 3px 2px;
+    gap: 0.4rem;
+    scroll-padding-inline: 2px;
+    overscroll-behavior-x: contain;
+    -webkit-overflow-scrolling: touch;
+  }
+  .hq-discover-chips::after { content: ''; flex: none; width: 2px; }
+  /* A scroll box clips whatever is painted outside it: the padding keeps the buttons' ring borders
+     inside it, and the ::after spacer keeps room after the last one (iOS ignores end padding here). */
+  .hq-stage-discover-side { right: 3.6rem; flex-wrap: nowrap; gap: 0.5rem; padding: 3px 2px; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
+  .hq-stage-discover-side::after { content: ''; flex: none; width: 2px; }
+  /* The row stops short of the floating call button; under ~420px both buttons only fit if the
+     quest label drops "Today's" (its aria-label keeps the full name). */
+  @media (max-width: 419px) { .hq-quest-btn-today { display: none; } }
   .hq-stage-discover-side::-webkit-scrollbar { display: none; }
   .hq-stage-discover-side > * { flex: none; }
 
@@ -1384,18 +1429,6 @@ body.hq-filter-sheet-open .site-floating-actions { display: none; }
   /* While a card is open it owns the bottom of the map: no small print on top of its buttons. */
   .hq-stage[data-panel='true'] .hq-stage-caption,
   .hq-stage[data-panel='true'] .hq-stage-hint { display: none; }
-  /* Listing sheet: Book site visit / View full details stay pinned at the bottom while it scrolls. */
-  .hq-sheet .hq-sheet-primary {
-    position: sticky;
-    bottom: -1rem;
-    z-index: 2;
-    margin: 0.9rem -1rem -1rem;
-    padding: 0.65rem 1rem 1rem;
-    flex-wrap: nowrap;
-    background: #fff;
-    box-shadow: 0 -1px 0 var(--hq-line);
-  }
-  .hq-sheet .hq-sheet-primary > * { flex: 1 1 0; min-width: 0; justify-content: center; white-space: nowrap; }
 }
 @media (max-width: 767px) {
   /* Cards rise over the right edge on small screens; pinch still zooms while one is open. */
@@ -1406,27 +1439,19 @@ body.hq-filter-sheet-open .site-floating-actions { display: none; }
   .hq-badge-toast { top: calc(var(--hq-chrome, 9.5rem) + 0.6rem); bottom: auto; width: max-content; max-width: calc(100% - 1.2rem); }
 }
 
-/* Area card: "Homes in …" and "Back to city" on one line, pinned to the bottom while the
-   homes list scrolls. On phones the card is also kept short so the city stays in view. */
-.hq-zone-card.hq-area-card { padding-bottom: 0; }
+/* Area card: "Homes in …" and "Back to city" share the footer line. On phones the card is kept
+   short so the city stays in view. */
 @media (min-width: 768px) { .hq-zone-card.hq-area-card { width: 360px; } }
-.hq-zone-actions-row {
-  position: sticky;
-  bottom: 0;
-  z-index: 2;
-  flex-wrap: nowrap;
-  align-items: center;
-  margin: 0.85rem -1.2rem 0;
-  padding: 0.65rem 1.2rem 0.95rem;
-  background: #fff;
-  box-shadow: 0 -1px 0 var(--hq-line);
-}
-.hq-zone-actions-row > a { flex: 1 1 auto; min-width: 0; justify-content: center; }
-.hq-zone-actions-row > a span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.hq-zone-actions-row > a svg { flex: none; }
-.hq-zone-actions-row > button { flex: none; padding: 0 0.5rem; white-space: nowrap; }
+.hq-area-foot > a { flex: 1 1 auto; min-width: 0; justify-content: center; }
+.hq-area-foot > a span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hq-area-foot > a svg { flex: none; }
+.hq-area-foot > button { flex: none; padding: 0 0.5rem; white-space: nowrap; }
 @media (max-width: 767px) {
   .hq-zone-card.hq-area-card { max-height: 52%; }
   .hq-area-card .hq-zone-summary { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-  .hq-zone-actions-row { margin: 0.75rem -1rem 0; padding: 0.6rem 1rem 0.85rem; }
 }
+
+/* Property sheet footer: Book site visit and View full details side by side. */
+.hq-sheet-primary > * { flex: 1 1 0; min-width: 0; justify-content: center; white-space: nowrap; }
+/* Sell form footer: any send error above the full-width submit button. */
+.hq-sell-foot { flex-direction: column; align-items: stretch; gap: 0.4rem; }

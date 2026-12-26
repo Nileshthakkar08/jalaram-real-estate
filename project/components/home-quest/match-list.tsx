@@ -1,10 +1,11 @@
 'use client';
 
 import Link from 'next/link';
-import { ArrowRight, Check, ChevronRight, Sparkles, X } from 'lucide-react';
+import { ArrowRight, Check, ChevronRight, Sparkles } from 'lucide-react';
 import type { PlacedListing } from '@/lib/home-quest/listings';
 import { describeFilters, listingLabel, matchReasons, type DiscoveryFilters } from '@/lib/home-quest/discovery';
 import { searchHref } from './discovery-bar';
+import { CityCard } from './city-card';
 
 const priceOf = (l: PlacedListing) => {
   const n = Number(l.property.price);
@@ -37,12 +38,20 @@ export function MatchList({
   const summary = describeFilters(filters, areas);
 
   return (
-    <aside className="hq-zone-card hq-match-card" aria-live="polite" aria-label="Homes that match">
-      <button type="button" className="hq-zone-close" onClick={onClose} aria-label="Close matches">
-        <X aria-hidden="true" />
-      </button>
-      <p className="hq-eyebrow"><Sparkles aria-hidden="true" /> Find my dream home</p>
-      <h3>{!ready ? 'Looking for matches…' : sorted.length === 0 ? 'No exact match yet' : `${sorted.length} ${sorted.length === 1 ? 'home matches' : 'homes match'}`}</h3>
+    <CityCard
+      className="hq-match-card"
+      aria-live="polite"
+      aria-label="Homes that match"
+      eyebrow={<><Sparkles aria-hidden="true" /> Find my dream home</>}
+      title={!ready ? 'Looking for matches…' : sorted.length === 0 ? 'No exact match yet' : `${sorted.length} ${sorted.length === 1 ? 'home matches' : 'homes match'}`}
+      onClose={onClose}
+      closeLabel="Close matches"
+      footer={
+        <Link href={searchHref(filters)} className="hq-zone-listings-more">
+          See every match in the listings <ArrowRight aria-hidden="true" />
+        </Link>
+      }
+    >
       {summary && <p className="hq-zone-summary">{summary}</p>}
 
       {ready && sorted.length === 0 ? (
@@ -73,9 +82,6 @@ export function MatchList({
           ))}
         </ol>
       )}
-      <Link href={searchHref(filters)} className="hq-zone-listings-more">
-        See every match in the listings <ArrowRight aria-hidden="true" />
-      </Link>
-    </aside>
+    </CityCard>
   );
 }

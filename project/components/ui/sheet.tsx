@@ -88,6 +88,25 @@ const SheetHeader = ({
 );
 SheetHeader.displayName = 'SheetHeader';
 
+/**
+ * The scrolling middle of a sheet. Give SheetContent `flex flex-col overflow-hidden` (and a max
+ * height) so the header and close button stay at the top, a SheetFooter stays at the bottom, and
+ * only this part scrolls, without carrying the scroll on to the page behind.
+ */
+const SheetBody = ({
+  className,
+  ...props
+}: React.HTMLAttributes<HTMLDivElement>) => (
+  <div
+    className={cn(
+      'sheet-body min-h-0 flex-1 overflow-y-auto overscroll-contain [-webkit-overflow-scrolling:touch]',
+      className
+    )}
+    {...props}
+  />
+);
+SheetBody.displayName = 'SheetBody';
+
 const SheetFooter = ({
   className,
   ...props
@@ -134,6 +153,7 @@ export {
   SheetClose,
   SheetContent,
   SheetHeader,
+  SheetBody,
   SheetFooter,
   SheetTitle,
   SheetDescription,

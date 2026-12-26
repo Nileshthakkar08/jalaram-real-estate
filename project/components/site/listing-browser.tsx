@@ -10,7 +10,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
+import { Sheet, SheetBody, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
 import { api, errorMessage } from '@/lib/api';
 import type { Locality, Paginated, PublicProperty } from '@/lib/types';
 import { PROPERTY_TYPES, FURNISHING_TYPES, formatPriceShort } from '@/lib/format';
@@ -309,13 +309,13 @@ export function ListingBrowser({ listingType, title, subtitle, fixedLocality, lo
                 {activeFilterCount > 0 && <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1.5 text-[11px] font-semibold text-primary-foreground">{activeFilterCount}</span>}
               </Button>
             </SheetTrigger>
-            <SheetContent side="bottom" className="listing-filter-sheet max-h-[88dvh] overflow-y-auto">
-              <SheetHeader>
+            <SheetContent side="bottom" className="listing-filter-sheet flex max-h-[88dvh] flex-col overflow-hidden">
+              <SheetHeader className="pr-8">
                 <SheetTitle>Search and filter properties</SheetTitle>
               </SheetHeader>
-              <div className="mt-5">
+              <SheetBody>
                 {FilterContent({ prefix: 'mobile' })}
-              </div>
+              </SheetBody>
             </SheetContent>
           </Sheet>
         </div>

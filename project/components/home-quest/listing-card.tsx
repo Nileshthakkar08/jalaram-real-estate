@@ -22,7 +22,6 @@ import {
   Scale,
   Share2,
   Sofa,
-  X,
 } from 'lucide-react';
 import { EnquiryForm } from '@/components/site/enquiry-form';
 import { formatAreaShort, humanize, listingPrice, propertyTypeLabel } from '@/lib/format';
@@ -34,6 +33,7 @@ import { COMPARE_EVENT, COMPARE_MAX, readCompare, toggleCompare } from '@/lib/co
 import { listingLabel } from '@/lib/home-quest/discovery';
 import { absoluteUrl, makeShareCard, shareDiscovery } from '@/lib/share';
 import type { MediaRequest } from './media-viewer';
+import { CityCard } from './city-card';
 
 type Props = {
   listing: PlacedListing;
@@ -158,40 +158,51 @@ export function ListingCard({ listing, onBack, onClose, onMedia, onChecklistDone
   };
 
   return (
-    <aside
+    <CityCard
       ref={sheetRef}
-      className="hq-zone-card hq-listing-card hq-sheet"
+      className="hq-listing-card hq-sheet"
       data-expanded={expanded}
       aria-live="polite"
       aria-label={`${p.title} details`}
-    >
-      <div
-        className="hq-sheet-handle"
-        role="button"
-        tabIndex={0}
-        aria-label={expanded ? 'Collapse details' : 'Expand details'}
-        onPointerDown={onHandleDown}
-        onPointerMove={onHandleMove}
-        onPointerUp={onHandleUp}
-        onPointerCancel={onHandleUp}
-        onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), setExpanded((v) => !v))}
-      >
-        <span aria-hidden="true" />
-      </div>
-      <div className="hq-listing-head">
+      handle={
+        <div
+          className="hq-sheet-handle"
+          role="button"
+          tabIndex={0}
+          aria-label={expanded ? 'Collapse details' : 'Expand details'}
+          onPointerDown={onHandleDown}
+          onPointerMove={onHandleMove}
+          onPointerUp={onHandleUp}
+          onPointerCancel={onHandleUp}
+          onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), setExpanded((v) => !v))}
+        >
+          <span aria-hidden="true" />
+        </div>
+      }
+      header={
         <button type="button" className="hq-listing-back" onClick={booking ? () => setBooking(false) : onBack}>
           <ArrowLeft aria-hidden="true" /> {booking ? 'Back to details' : locality ? `Homes in ${locality}` : 'Back to homes'}
         </button>
-        <div className="hq-listing-head-tools">
-          <button type="button" className="hq-zone-close hq-sheet-expand" onClick={() => setExpanded((v) => !v)} aria-label={expanded ? 'Collapse details' : 'Expand details'}>
-            {expanded ? <ChevronDown aria-hidden="true" /> : <ChevronUp aria-hidden="true" />}
+      }
+      tools={
+        <button type="button" className="hq-zone-close hq-sheet-expand" onClick={() => setExpanded((v) => !v)} aria-label={expanded ? 'Collapse details' : 'Expand details'}>
+          {expanded ? <ChevronDown aria-hidden="true" /> : <ChevronUp aria-hidden="true" />}
+        </button>
+      }
+      onClose={onClose}
+      closeLabel="Close property details"
+      footerClassName="hq-sheet-primary"
+      footer={booking ? null : (
+        <>
+          <button type="button" className="hq-btn hq-btn-primary" onClick={() => setBooking(true)}>
+            <CalendarCheck aria-hidden="true" /> Book site visit
           </button>
-          <button type="button" className="hq-zone-close" onClick={onClose} aria-label="Close property details">
-            <X aria-hidden="true" />
-          </button>
-        </div>
-      </div>
-
+          <Link href={`/property/${p.slug}`} className="hq-btn hq-btn-outline">
+            View full details <ArrowUpRight aria-hidden="true" />
+          </Link>
+        </>
+      )}
+    >
       {!booking && (
         <button
           type="button"
@@ -251,14 +262,6 @@ export function ListingCard({ listing, onBack, onClose, onMedia, onChecklistDone
             </ul>
           )}
 
-          <div className="hq-zone-actions hq-sheet-primary">
-            <button type="button" className="hq-btn hq-btn-primary" onClick={() => setBooking(true)}>
-              <CalendarCheck aria-hidden="true" /> Book site visit
-            </button>
-            <Link href={`/property/${p.slug}`} className="hq-btn hq-btn-outline">
-              View full details <ArrowUpRight aria-hidden="true" />
-            </Link>
-          </div>
           <div className="hq-sheet-actions" role="group" aria-label="More actions">
             <button type="button" onClick={() => onMedia({ kind: 'photos', title: p.title, images })} disabled={images.length === 0}>
               <Camera aria-hidden="true" /> Photos{photoCount ? ` (${photoCount})` : ''}
@@ -317,6 +320,6 @@ export function ListingCard({ listing, onBack, onClose, onMedia, onChecklistDone
           </p>
         </>
       )}
-    </aside>
+    </CityCard>
   );
 }

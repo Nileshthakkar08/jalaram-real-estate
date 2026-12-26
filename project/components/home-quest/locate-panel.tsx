@@ -2,13 +2,14 @@
 
 import Link from 'next/link';
 import { useEffect, useId, useState } from 'react';
-import { ArrowRight, LocateFixed, MapPin, X } from 'lucide-react';
+import { ArrowRight, LocateFixed, MapPin } from 'lucide-react';
 import { api, qs } from '@/lib/api';
 import type { Paginated, PublicProperty } from '@/lib/types';
 import type { LocalityLike } from '@/lib/home-quest/zones';
 import { canLocate, nearbyWithListings, nearestLocality } from '@/lib/home-quest/nearest-locality';
 import type { DiscoveryPurpose } from '@/lib/home-quest/discovery';
 import { SearchableSelect } from '@/components/shared/searchable-select';
+import { CityCard } from './city-card';
 
 type Status = 'idle' | 'locating' | 'denied' | 'unavailable' | 'outside' | 'chosen';
 type Counts = { state: 'loading' | 'ready' | 'failed'; sale: number; rent: number };
@@ -115,15 +116,24 @@ export function LocatePanel({
   const other = intent === 'rent' ? counts.sale : counts.rent;
 
   return (
-    <aside className="hq-zone-card hq-locate-card" aria-live="polite" aria-label="Find homes near you">
-      <button type="button" className="hq-zone-close" onClick={onClose} aria-label="Close">
-        <X aria-hidden="true" />
-      </button>
-
+    <CityCard
+      className="hq-locate-card"
+      aria-live="polite"
+      aria-label="Find homes near you"
+      eyebrow={
+        status === 'chosen' && chosen
+          ? <><MapPin aria-hidden="true" /> {fromLocation ? 'Your area' : 'Area you chose'}</>
+          : <><MapPin aria-hidden="true" /> {intent ? `Homes to ${verb}` : 'Homes near you'}</>
+      }
+      title={
+        status === 'chosen' && chosen
+          ? (fromLocation ? `Welcome to ${chosen.name}!` : `Homes in ${chosen.name}`)
+          : (intent ? 'Find homes near you?' : 'Find homes in your area')
+      }
+      onClose={onClose}
+    >
       {status === 'chosen' && chosen ? (
         <>
-          <p className="hq-eyebrow"><MapPin aria-hidden="true" /> {fromLocation ? 'Your area' : 'Area you chose'}</p>
-          <h3>{fromLocation ? `Welcome to ${chosen.name}!` : `Homes in ${chosen.name}`}</h3>
           {counts.state === 'loading' && <p className="hq-zone-summary">Counting listed homes…</p>}
           {counts.state === 'failed' && <p className="hq-zone-summary">Listed homes could not be counted right now.</p>}
           {counts.state === 'ready' && intent && wanted > 0 && (
@@ -182,8 +192,6 @@ export function LocatePanel({
         </>
       ) : (
         <>
-          <p className="hq-eyebrow"><MapPin aria-hidden="true" /> {intent ? `Homes to ${verb}` : 'Homes near you'}</p>
-          <h3>{intent ? 'Find homes near you?' : 'Find homes in your area'}</h3>
           {status === 'idle' && locatable && (
             <p className="hq-zone-summary">Share your location once to jump to your locality. It stays on this device and is never saved.</p>
           )}
@@ -207,7 +215,7 @@ export function LocatePanel({
           )}
         </>
       )}
-    </aside>
+    </CityCard>
   );
 }
 

@@ -1,22 +1,29 @@
 'use client';
 
 import Link from 'next/link';
-import { ArrowRight, X } from 'lucide-react';
+import { ArrowRight } from 'lucide-react';
 import { landmarkById, type LandmarkId } from '@/lib/home-quest/landmarks';
+import { CityCard } from './city-card';
 
 /** A famous place picked in the city: what it is, what to see and, for Manek Chowk, what to eat. */
 export function LandmarkCard({ id, onClose }: { id: LandmarkId; onClose: () => void }) {
   const landmark = landmarkById(id);
   if (!landmark) return null;
   return (
-    <aside className="hq-zone-card hq-landmark-card" aria-live="polite" aria-label={`${landmark.name} details`}>
-      <button type="button" className="hq-zone-close" onClick={onClose} aria-label={`Close ${landmark.name}`}>
-        <X aria-hidden="true" />
-      </button>
-      <p className="hq-eyebrow">{landmark.kicker}</p>
-      <h3>
-        <span aria-hidden="true">{landmark.emoji}</span> {landmark.name}
-      </h3>
+    <CityCard
+      className="hq-landmark-card"
+      aria-live="polite"
+      aria-label={`${landmark.name} details`}
+      eyebrow={landmark.kicker}
+      title={<><span aria-hidden="true">{landmark.emoji}</span> {landmark.name}</>}
+      onClose={onClose}
+      closeLabel={`Close ${landmark.name}`}
+      footer={
+        <Link href="/properties" className="hq-btn hq-btn-primary">
+          Find a home in Ahmedabad <ArrowRight aria-hidden="true" />
+        </Link>
+      }
+    >
       <p className="hq-zone-summary">{landmark.summary}</p>
 
       {landmark.foods && (
@@ -40,11 +47,6 @@ export function LandmarkCard({ id, onClose }: { id: LandmarkId; onClose: () => v
         ))}
       </ul>
 
-      <div className="hq-zone-actions">
-        <Link href="/properties" className="hq-btn hq-btn-primary">
-          Find a home in Ahmedabad <ArrowRight aria-hidden="true" />
-        </Link>
-      </div>
-    </aside>
+    </CityCard>
   );
 }

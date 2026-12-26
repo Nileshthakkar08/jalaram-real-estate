@@ -3,7 +3,7 @@
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowRight, BedDouble, Box, Building2, ChevronRight, ChevronsDown, Compass, Map as MapIcon, Maximize2, MapPin, Minimize2, Minus, Plus, RotateCcw, X } from 'lucide-react';
+import { ArrowRight, BedDouble, Box, Building2, ChevronRight, ChevronsDown, Compass, Map as MapIcon, Maximize2, MapPin, Minimize2, Minus, Plus, RotateCcw } from 'lucide-react';
 import { WebGLBoundary } from '@/components/three/webgl-boundary';
 import { canLoad3D, useInViewOnce, usePrefersReducedMotion } from '@/lib/three/capability';
 import { CHARACTER_LABEL, zoneById, zonesFromLocalities, type LocalityLike, type QuestZone, type ZoneId } from '@/lib/home-quest/zones';
@@ -27,6 +27,7 @@ import { CityHint } from './city-hint';
 import { LocatePanel } from './locate-panel';
 import { WelcomeIntent, rememberWelcome, shouldWelcome } from './welcome-intent';
 import { SellQuickForm } from './sell-quick-form';
+import { CityCard } from './city-card';
 import { LandmarkCard } from './landmark-card';
 import { LANDMARKS, type LandmarkId } from '@/lib/home-quest/landmarks';
 
@@ -394,7 +395,7 @@ export function CityExplorer({ variant = 'card', onMinimize, localities }: Explo
         {sellOpen ? (
           <SellQuickForm localities={localities ?? []} onClose={() => setSellOpen(false)} />
         ) : selectedLandmark ? (
-          <LandmarkCard id={selectedLandmark} onClose={() => selectLandmark(null)} />
+          <LandmarkCard key={selectedLandmark} id={selectedLandmark} onClose={() => selectLandmark(null)} />
         ) : activeListing ? (
           <ListingCard
             key={activeListing.property.id}
@@ -445,27 +446,34 @@ export function CityExplorer({ variant = 'card', onMinimize, localities }: Explo
             onClose={() => setMatchesOpen(false)}
           />
         ) : zone ? (
-          <aside className="hq-zone-card hq-area-card" aria-live="polite" aria-label={`${zone.name} details`}>
-            <button type="button" className="hq-zone-close" onClick={() => select(null)} aria-label="Close zone details">
-              <X aria-hidden="true" />
-            </button>
-            <p className="hq-eyebrow">{zone.side} Ahmedabad · {CHARACTER_LABEL[zone.character]}</p>
-            <h3>{zone.name}</h3>
+          <CityCard
+            key={zone.id}
+            className="hq-area-card"
+            aria-live="polite"
+            aria-label={`${zone.name} details`}
+            eyebrow={`${zone.side} Ahmedabad · ${CHARACTER_LABEL[zone.character]}`}
+            title={zone.name}
+            onClose={() => select(null)}
+            closeLabel="Close zone details"
+            footerClassName="hq-area-foot"
+            footer={
+              <>
+                <Link href={`/areas/${zone.localitySlug}`} className="hq-btn hq-btn-primary">
+                  <span>Homes in {zone.name}</span> <ArrowRight aria-hidden="true" />
+                </Link>
+                <button type="button" className="hq-btn hq-btn-text" onClick={() => { select(null); send('reset'); }}>
+                  <RotateCcw aria-hidden="true" /> Back to city
+                </button>
+              </>
+            }
+          >
             <p className="hq-zone-summary">{zone.summary}</p>
             <p className="hq-zone-label">Worth knowing</p>
             <ul>
               {zone.lookFor.map((item) => <li key={item}>{item}</li>)}
             </ul>
             <ZoneListings zone={zone} placed={shown} state={listingsState} filtering={filtering} onPick={selectListing} />
-            <div className="hq-zone-actions hq-zone-actions-row">
-              <Link href={`/areas/${zone.localitySlug}`} className="hq-btn hq-btn-primary">
-                <span>Homes in {zone.name}</span> <ArrowRight aria-hidden="true" />
-              </Link>
-              <button type="button" className="hq-btn hq-btn-text" onClick={() => { select(null); send('reset'); }}>
-                <RotateCcw aria-hidden="true" /> Back to city
-              </button>
-            </div>
-          </aside>
+          </CityCard>
         ) : (
           <CityHint
             mode={view === '3d' && sceneState === 'ready' ? (full && !fullscreen ? (coarse ? 'touch-page' : 'mouse-page') : coarse ? 'touch' : 'mouse') : 'map'}

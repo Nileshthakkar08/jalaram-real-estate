@@ -30,6 +30,17 @@ export function MobileHomeExplore({
   const sentinelRef = useRef<HTMLDivElement>(null);
   const sequence = useRef(0);
   const busy = useRef(false);
+  const stickyRef = useRef<HTMLDivElement>(null);
+  const headingRef = useRef<HTMLDivElement>(null);
+
+  /** After a filter change from deep in the list, bring the new results' top up under the pinned bar. */
+  const revealResults = useCallback(() => {
+    const bar = stickyRef.current?.getBoundingClientRect();
+    const heading = headingRef.current?.getBoundingClientRect();
+    if (!bar || !heading || heading.top >= bar.bottom) return;
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    window.scrollTo({ top: window.scrollY + heading.top - bar.bottom, behavior: reduce ? 'auto' : 'smooth' });
+  }, []);
 
   const queryFor = useCallback((pageNumber: number, filterString = '') => {
     const params = new URLSearchParams(filterString || initialQuery);
@@ -51,6 +62,7 @@ export function MobileHomeExplore({
     if (nextPurpose !== 'all') params.set('purpose', nextPurpose);
 
     const filterString = params.toString();
+    revealResults();
     setPurpose(nextPurpose);
     setFilters(filterString);
     setItems([]);
@@ -75,7 +87,7 @@ export function MobileHomeExplore({
         setLoading(false);
       }
     }
-  }, [queryFor]);
+  }, [queryFor, revealResults]);
 
   useEffect(() => {
     if (!initial) {
@@ -139,6 +151,8 @@ export function MobileHomeExplore({
           <p className="mobile-explore-eyebrow">AAPNU HOMES · AHMEDABAD</p>
           <h1>Search homes.</h1>
           <p className="mobile-explore-subtitle">Find a place that feels right.</p>
+          {/* Search and purpose chips stay pinned under the header while the homes scroll. */}
+          <div ref={stickyRef} className="mobile-explore-sticky">
           <MobileHomeSearch localities={localities} purpose={purpose} onSearch={applyFilters} />
           <div className="mobile-explore-filter-group" aria-label="Browse by listing purpose">
             <span>EXPLORE</span>
@@ -149,7 +163,8 @@ export function MobileHomeExplore({
               <Link href="/services">Owner services</Link>
             </nav>
           </div>
-          <div className="mobile-explore-results-heading">
+          </div>
+          <div ref={headingRef} className="mobile-explore-results-heading">
             <h2>{loading && !items.length ? 'Finding homes…' : `${total} homes to explore`}</h2>
             <Link href="/properties">Full search</Link>
           </div>

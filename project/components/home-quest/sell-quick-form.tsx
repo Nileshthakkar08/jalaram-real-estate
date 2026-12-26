@@ -2,11 +2,12 @@
 
 import Link from 'next/link';
 import { useId, useState, type FormEvent } from 'react';
-import { CheckCircle2, Loader2, Send, X } from 'lucide-react';
+import { CheckCircle2, Loader2, Send } from 'lucide-react';
 import { api, ApiError } from '@/lib/api';
 import { PROPERTY_TYPES } from '@/lib/format';
 import { SearchableSelect } from '@/components/shared/searchable-select';
 import type { LocalityLike } from '@/lib/home-quest/zones';
+import { CityCard } from './city-card';
 
 type Purpose = 'sale' | 'rent';
 type Errors = Partial<Record<string, string>>;
@@ -98,31 +99,42 @@ export function SellQuickForm({ localities, onClose }: { localities: readonly Lo
 
   if (done) {
     return (
-      <aside className="hq-zone-card hq-sell-card" aria-labelledby={id('title')} aria-live="polite">
-        <button type="button" className="hq-zone-close" onClick={onClose} aria-label="Close">
-          <X aria-hidden="true" />
-        </button>
-        <CheckCircle2 className="hq-sell-done-icon" aria-hidden="true" />
-        <h3 id={id('title')}>Details received</h3>
+      <CityCard
+        className="hq-sell-card"
+        aria-labelledby={id('title')}
+        aria-live="polite"
+        header={<><CheckCircle2 className="hq-sell-done-icon" aria-hidden="true" /><h3 id={id('title')}>Details received</h3></>}
+        onClose={onClose}
+        footer={<button type="button" className="hq-btn hq-btn-primary" onClick={onClose}>Back to the city</button>}
+      >
         <p className="hq-sell-lead">{done.message}</p>
         <p className="hq-sell-ref">Reference: <strong>{done.reference}</strong></p>
-        <div className="hq-zone-actions">
-          <button type="button" className="hq-btn hq-btn-primary" onClick={onClose}>Back to the city</button>
-        </div>
-      </aside>
+      </CityCard>
     );
   }
 
   return (
-    <aside className="hq-zone-card hq-sell-card" aria-labelledby={id('title')}>
-      <button type="button" className="hq-zone-close" onClick={onClose} aria-label="Close">
-        <X aria-hidden="true" />
-      </button>
-      <p className="hq-eyebrow">No account needed</p>
-      <h3 id={id('title')}>Tell us about your property</h3>
+    <CityCard
+      className="hq-sell-card"
+      aria-labelledby={id('title')}
+      eyebrow="No account needed"
+      title="Tell us about your property"
+      titleId={id('title')}
+      onClose={onClose}
+      footerClassName="hq-sell-foot"
+      footer={
+        <>
+          {failure && <p className="hq-sell-error" role="alert">{failure}</p>}
+          <button type="submit" form={id('form')} className="hq-btn hq-btn-primary hq-sell-submit" disabled={busy}>
+            {busy ? <Loader2 className="animate-spin" aria-hidden="true" /> : <Send aria-hidden="true" />}
+            {busy ? 'Sending…' : 'Send property details'}
+          </button>
+        </>
+      }
+    >
       <p className="hq-sell-lead">Our team will call you, verify the details and list it for you.</p>
 
-      <form className="hq-sell-form" onSubmit={submit} noValidate>
+      <form id={id('form')} className="hq-sell-form" onSubmit={submit} noValidate>
         {/* Honeypot: hidden from people, filled in by bots. */}
         <div className="hidden" aria-hidden="true">
           <label htmlFor={id('website')}>Website</label>
@@ -219,16 +231,10 @@ export function SellQuickForm({ localities, onClose }: { localities: readonly Lo
         </label>
         {fieldError('consent_contact')}
 
-        {failure && <p className="hq-sell-error" role="alert">{failure}</p>}
-
-        <button type="submit" className="hq-btn hq-btn-primary hq-sell-submit" disabled={busy}>
-          {busy ? <Loader2 className="animate-spin" aria-hidden="true" /> : <Send aria-hidden="true" />}
-          {busy ? 'Sending…' : 'Send property details'}
-        </button>
         <p className="hq-sell-alt">
           Prefer to manage the listing yourself? <Link href="/sell-property" onClick={onClose}>Create an owner account</Link>
         </p>
       </form>
-    </aside>
+    </CityCard>
   );
 }
