@@ -8,18 +8,20 @@ use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Carbon;
 
 class SendPropertyNotification implements ShouldQueue
 {
     use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
 
     public int $tries = 4;
+
     public array $backoff = [30, 120, 600];
+
     public int $timeout = 30;
 
     public function __construct(public int $notificationLogId) {}
@@ -28,17 +30,24 @@ class SendPropertyNotification implements ShouldQueue
     {
         $claimed = DB::transaction(function () {
             $log = NotificationLog::query()->lockForUpdate()->find($this->notificationLogId);
-            if (! $log || $log->status !== 'pending') return false;
+            if (! $log || $log->status !== 'pending') {
+                return false;
+            }
             $log->increment('attempt_count');
             $log->update(['status' => 'processing', 'error_message' => null]);
+
             return true;
         });
-        if (! $claimed) return;
+        if (! $claimed) {
+            return;
+        }
         $log = NotificationLog::query()->findOrFail($this->notificationLogId);
 
         try {
             $success = $log->channel === 'email' ? $this->sendEmail($log) : $this->sendWhatsApp($log);
-            if (! $success) return;
+            if (! $success) {
+                return;
+            }
             $log->update(['status' => 'sent', 'sent_at' => now(), 'error_message' => null]);
         } catch (\Throwable $error) {
             $log->update(['status' => $this->attempts() >= $this->tries ? 'failed' : 'pending', 'error_message' => Str::limit($error->getMessage(), 1500)]);
@@ -52,7 +61,7 @@ class SendPropertyNotification implements ShouldQueue
         $url = $this->propertyUrl($payload, $log->recipient_type);
         $owner = $log->recipient_type === 'admin' ? $log->property?->owner : null;
         $details = $log->recipient_type === 'admin'
-            ? '<p><b>Owner:</b> '.e($payload['owner_name'] ?? 'Owner').'<br><b>Owner phone:</b> '.e($owner?->phone ?? 'Not provided').'<br><b>Owner email:</b> '.e($owner?->email ?? 'Not provided').'</p>'
+            ? '<p><b>Owner:</b> '.e($payload['owner_name'] ?? 'Owner').'<br><b>Owner phone:</b> '.e($owner?->phone ?? $log->property?->owner_contact_phone ?? 'Not provided').'<br><b>Owner email:</b> '.e($owner?->isGuestListingAccount() ? ($log->property?->owner_contact_email ?? 'Not provided') : ($owner?->email ?? 'Not provided')).'</p>'
             : '';
         $reason = filled($payload['reason'] ?? null) ? '<p><b>Details:</b> '.nl2br(e($payload['reason'])).'</p>' : '';
         $price = number_format((float) ($payload['price'] ?? 0), 0, '.', ',');
@@ -64,6 +73,7 @@ class SendPropertyNotification implements ShouldQueue
         Mail::html($html, function ($message) use ($log) {
             $message->to($log->recipient)->subject($log->subject ?? 'Property Update – AAPNU HOMES');
         });
+
         return true;
     }
 
@@ -93,10 +103,12 @@ class SendPropertyNotification implements ShouldQueue
 
         if ($response->clientError()) {
             $log->update(['status' => 'failed', 'error_message' => Str::limit((string) data_get($response->json(), 'error.message', 'Meta WhatsApp rejected this template or recipient.'), 1500)]);
+
             return false;
         }
         $response->throw();
         $log->update(['provider_message_id' => data_get($response->json(), 'messages.0.id')]);
+
         return true;
     }
 
@@ -112,8 +124,13 @@ class SendPropertyNotification implements ShouldQueue
         if ($log->recipient_type === 'admin') {
             return [$base[1], $base[2], $payload['owner_name'] ?? 'Owner', $base[3], $payload['purpose'] ?? 'sale', $payload['price'] ?? 'Contact owner'];
         }
-        if (in_array($log->event_type, ['property.rejected', 'property.changes_requested', 'property.suspended'], true)) $base[] = $payload['reason'] ?? 'Please contact our team for details.';
-        if ($log->event_type === 'property.published') $base[] = $this->propertyUrl($payload, 'owner');
+        if (in_array($log->event_type, ['property.rejected', 'property.changes_requested', 'property.suspended'], true)) {
+            $base[] = $payload['reason'] ?? 'Please contact our team for details.';
+        }
+        if ($log->event_type === 'property.published') {
+            $base[] = $this->propertyUrl($payload, 'owner');
+        }
+
         return $base;
     }
 
@@ -136,6 +153,7 @@ class SendPropertyNotification implements ShouldQueue
         if ($recipientType === 'admin') {
             return $base.'/admin/properties/'.($payload['property_id'] ?? '');
         }
+
         return $base.(($payload['status'] ?? null) === 'published' ? '/property/'.($payload['slug'] ?? '') : '/dashboard/properties');
     }
 

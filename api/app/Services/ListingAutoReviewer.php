@@ -48,6 +48,10 @@ class ListingAutoReviewer
         $flags = [];
         $property->loadMissing(['locality', 'owner']);
 
+        if ($property->owner?->isGuestListingAccount()) {
+            $flags[] = 'Submitted from the website without an owner account: call the contact to verify the owner and the property before approving.';
+        }
+
         $photos = $property->images()->count();
         if ($photos < self::MIN_PHOTOS) {
             $flags[] = "Only {$photos} photo(s); automatic approval needs at least ".self::MIN_PHOTOS.'.';

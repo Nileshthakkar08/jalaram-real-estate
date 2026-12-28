@@ -21,6 +21,13 @@ interface PropertyFormProps {
   onSubmit: (payload: Record<string, unknown>) => Promise<void>;
   /** Shows the internal moderation note field (staff only). */
   staff?: boolean;
+  /**
+   * Visitor without an account (/post-property): contact details and a description are required,
+   * and are sent as contact_name / contact_phone / contact_email.
+   */
+  guest?: boolean;
+  /** Extra sections shown above the submit button (e.g. photos and consent), given the field errors. */
+  renderExtras?: (errors: Record<string, string>) => React.ReactNode;
 }
 
 const OTHER = 'other';
@@ -28,7 +35,7 @@ const OTHER = 'other';
 const numberOrNull = (v: FormDataEntryValue | null) => (v === null || v === '' ? null : Number(v));
 const textOrNull = (v: FormDataEntryValue | null) => (v === null || String(v).trim() === '' ? null : String(v).trim());
 
-export function PropertyForm({ initial, submitLabel, onSubmit, staff }: PropertyFormProps) {
+export function PropertyForm({ initial, submitLabel, onSubmit, staff, guest, renderExtras }: PropertyFormProps) {
   const [localities, setLocalities] = useState<Locality[]>([]);
   const [amenities, setAmenities] = useState<Amenity[]>([]);
   const [selectedAmenities, setSelectedAmenities] = useState<number[]>(initial?.amenity_ids ?? []);
@@ -100,11 +107,12 @@ export function PropertyForm({ initial, submitLabel, onSubmit, staff }: Property
       facing: textOrNull(fd.get('facing')),
       property_age_years: numberOrNull(fd.get('property_age_years')),
       available_from: textOrNull(fd.get('available_from')),
-      owner_contact_name: textOrNull(fd.get('owner_contact_name')),
-      owner_contact_phone: textOrNull(fd.get('owner_contact_phone')),
-      owner_contact_email: textOrNull(fd.get('owner_contact_email')),
       amenity_ids: selectedAmenities,
     };
+    const contactPrefix = guest ? 'contact' : 'owner_contact';
+    payload[`${contactPrefix}_name`] = textOrNull(fd.get('owner_contact_name'));
+    payload[`${contactPrefix}_phone`] = textOrNull(fd.get('owner_contact_phone'));
+    payload[`${contactPrefix}_email`] = textOrNull(fd.get('owner_contact_email'));
     if (staff) payload.moderation_note = textOrNull(fd.get('moderation_note'));
 
     setBusy(true);
@@ -114,7 +122,8 @@ export function PropertyForm({ initial, submitLabel, onSubmit, staff }: Property
       await onSubmit(payload);
     } catch (err) {
       if (err instanceof ApiError && err.status === 422) {
-        setErrors(Object.fromEntries(Object.entries(err.errors).map(([k, v]) => [k, v[0]])));
+        // Guest contact fields come back as contact_*; show them on the same inputs.
+        setErrors(Object.fromEntries(Object.entries(err.errors).map(([k, v]) => [k.replace(/^contact_/, 'owner_contact_'), v[0]])));
         setError('Please correct the highlighted fields.');
         document.getElementById('property-form-top')?.scrollIntoView({ behavior: 'smooth' });
       } else {
@@ -145,7 +154,7 @@ export function PropertyForm({ initial, submitLabel, onSubmit, staff }: Property
           <Field label="Title *" htmlFor="title" error={errors.title} hint="e.g. 3 BHK apartment near Judges Bungalow Road" className="sm:col-span-2">
             <Input id="title" name="title" defaultValue={initial?.title} required minLength={10} maxLength={160} />
           </Field>
-          <Field label="Description" htmlFor="description" error={errors.description} hint="At least 30 characters are needed to submit. A detailed description (80+ characters) and 3 or more photos get a listing approved faster." className="sm:col-span-2">
+          <Field label={guest ? 'Description *' : 'Description'} htmlFor="description" error={errors.description} hint="At least 30 characters are needed to submit. A detailed description (80+ characters) and 3 or more photos get a listing approved faster." className="sm:col-span-2">
             <Textarea id="description" name="description" defaultValue={initial?.description} rows={6} maxLength={5000} />
           </Field>
         </div>
@@ -269,22 +278,26 @@ export function PropertyForm({ initial, submitLabel, onSubmit, staff }: Property
         )}
       </Section>
 
-      <Section title="Contact for visits (private)">
+      <Section title={guest ? 'Your contact details (private)' : 'Contact for visits (private)'}>
         <p className="mb-4 text-sm text-muted-foreground">
-          Leave blank to use your account details. These are only visible to the {BUSINESS.name} team — customers contact our team, never you directly.
+          {guest
+            ? `Our team calls you on this number to verify the property before the listing goes live. Only the ${BUSINESS.name} team sees these details — buyers and tenants contact our team, never you directly.`
+            : `Leave blank to use your account details. These are only visible to the ${BUSINESS.name} team — customers contact our team, never you directly.`}
         </p>
         <div className="grid gap-4 sm:grid-cols-3">
-          <Field label="Contact name" htmlFor="owner_contact_name" error={errors.owner_contact_name}>
-            <Input id="owner_contact_name" name="owner_contact_name" defaultValue={initial?.owner_contact_name ?? ''} />
+          <Field label={guest ? 'Your name *' : 'Contact name'} htmlFor="owner_contact_name" error={errors.owner_contact_name}>
+            <Input id="owner_contact_name" name="owner_contact_name" autoComplete={guest ? 'name' : undefined} defaultValue={initial?.owner_contact_name ?? ''} />
           </Field>
-          <Field label="Contact phone" htmlFor="owner_contact_phone" error={errors.owner_contact_phone}>
-            <Input id="owner_contact_phone" name="owner_contact_phone" type="tel" defaultValue={initial?.owner_contact_phone ?? ''} />
+          <Field label={guest ? 'Phone *' : 'Contact phone'} htmlFor="owner_contact_phone" error={errors.owner_contact_phone}>
+            <Input id="owner_contact_phone" name="owner_contact_phone" type="tel" autoComplete={guest ? 'tel' : undefined} defaultValue={initial?.owner_contact_phone ?? ''} />
           </Field>
-          <Field label="Contact email" htmlFor="owner_contact_email" error={errors.owner_contact_email}>
-            <Input id="owner_contact_email" name="owner_contact_email" type="email" defaultValue={initial?.owner_contact_email ?? ''} />
+          <Field label={guest ? 'Email *' : 'Contact email'} htmlFor="owner_contact_email" error={errors.owner_contact_email}>
+            <Input id="owner_contact_email" name="owner_contact_email" type="email" autoComplete={guest ? 'email' : undefined} defaultValue={initial?.owner_contact_email ?? ''} />
           </Field>
         </div>
       </Section>
+
+      {renderExtras?.(errors)}
 
       {staff && (
         <Section title="Internal moderation note">

@@ -25,8 +25,8 @@ export function rememberWelcome() {
 
 /**
  * First-visit card over the city: "Looking to buy, rent or sell?". Buy and rent lead to homes
- * near the visitor (location is asked only if they tap "Use my location" next); sell opens a short
- * property form that needs no account. Shown once per device.
+ * near the visitor (location is asked only if they tap "Use my location" next); sell opens the full
+ * listing form (/post-property), which needs no account. Shown once per device.
  */
 export function WelcomeIntent({ onChoose, onSell, onClose }: { onChoose: (intent: 'sale' | 'rent') => void; onSell: () => void; onClose: () => void }) {
   return (
@@ -51,7 +51,7 @@ export function WelcomeIntent({ onChoose, onSell, onClose }: { onChoose: (intent
         </button>
         <button type="button" onClick={onSell}>
           <Tag aria-hidden="true" />
-          <span><strong>Sell or rent out my property</strong><small>Quick form, no account needed</small></span>
+          <span><strong>Sell or rent out my property</strong><small>Add full details and photos, no account needed</small></span>
           <ArrowRight aria-hidden="true" />
         </button>
       </div>

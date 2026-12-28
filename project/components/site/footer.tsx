@@ -10,7 +10,7 @@ const footerLinks = {
     { href: '/buy', label: 'Buy Property' },
     { href: '/rent', label: 'Rent Property' },
     { href: '/sell-property', label: 'Sell Property' },
-    { href: '/list-property', label: 'List Your Property' },
+    { href: '/post-property', label: 'Post Your Property' },
   ],
   'Company': [
     { href: '/about', label: 'About Us' },

@@ -137,7 +137,7 @@ export function Navbar() {
                 <Link href="/login"><LogIn className="h-4 w-4" /> Sign In</Link>
               </Button>
               <Button asChild size="sm" className="gap-1.5 bg-primary">
-                <Link href="/list-property"><UserPlus className="h-4 w-4" /> List Property</Link>
+                <Link href="/post-property"><UserPlus className="h-4 w-4" /> Post Property</Link>
               </Button>
             </>
           )}

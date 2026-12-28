@@ -33,6 +33,17 @@ class AppServiceProvider extends ServiceProvider
                 strlen($phone) >= 10 ? Limit::perDay(5)->by('enq-phone:'.substr($phone, -10)) : null,
             ]);
         });
+        // Full listings from visitors without an account carry photos. Failed validation counts too,
+        // so leave room for a visitor correcting mistakes.
+        RateLimiter::for('property-submissions', function (Request $request) {
+            $phone = preg_replace('/\D/', '', (string) $request->input('contact_phone'));
+
+            return array_filter([
+                Limit::perMinute(10)->by('psub-min:'.$request->ip()),
+                Limit::perDay(40)->by('psub-day:'.$request->ip()),
+                strlen($phone) >= 10 ? Limit::perDay(10)->by('psub-phone:'.substr($phone, -10)) : null,
+            ]);
+        });
         RateLimiter::for('push', fn (Request $request) => Limit::perMinute(10)->by('push:'.$request->ip()));
         RateLimiter::for('auth', fn (Request $request) => Limit::perMinute(10)->by('auth:'.$request->ip()));
         RateLimiter::for('uploads', fn (Request $request) => Limit::perMinute(20)->by('upl:'.($request->user()?->id ?? $request->ip())));

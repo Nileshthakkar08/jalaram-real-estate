@@ -16,6 +16,7 @@ use App\Http\Controllers\Api\PremiumServiceController;
 use App\Http\Controllers\Api\Public\CatalogController;
 use App\Http\Controllers\Api\Public\EnquiryController;
 use App\Http\Controllers\Api\Public\PropertySearchController;
+use App\Http\Controllers\Api\Public\PropertySubmissionController;
 use App\Http\Controllers\Api\Public\PushSubscriptionController;
 use App\Http\Controllers\Api\Team\BrokerageController;
 use App\Http\Controllers\Api\Team\CustomerController;
@@ -55,6 +56,7 @@ Route::prefix('v1')->group(function () {
         Route::post('site-visit-requests', [EnquiryController::class, 'siteVisit']);
         Route::post('premium-service-requests', [PremiumServiceController::class, 'submitEnquiry']);
     });
+    Route::post('property-submissions', [PropertySubmissionController::class, 'store'])->middleware('throttle:property-submissions');
 
     // ---------- Authentication ----------
     Route::prefix('auth')->group(function () {

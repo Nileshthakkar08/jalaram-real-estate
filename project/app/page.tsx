@@ -382,7 +382,7 @@ export default async function HomePage() {
           </p>
 
           <Link
-            href="/list-property"
+            href="/post-property"
             className="home-button home-button-light"
           >
             List your property

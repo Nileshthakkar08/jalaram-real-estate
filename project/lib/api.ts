@@ -108,6 +108,7 @@ export function qs(params: Record<string, string | number | boolean | null | und
 export function errorMessage(error: unknown): string {
   if (error instanceof ApiError) {
     const first = Object.values(error.errors)[0]?.[0];
+    if (error.status === 429) return 'Too many attempts. Please wait a minute and try again.';
     return first && error.status === 422 ? first : error.message;
   }
   return 'Something went wrong. Please try again.';

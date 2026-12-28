@@ -13,7 +13,7 @@ export const metadata: Metadata = {
 };
 
 const steps = [
-  { icon: ClipboardCheck, title: 'Create your listing', desc: 'Register as an owner, add your property details and up to 10 photos. Save it as a draft until you are ready.' },
+  { icon: ClipboardCheck, title: 'Post your listing', desc: 'Add your property details and up to 10 photos. No account needed; owners who want to manage listings themselves can register instead.' },
   { icon: ShieldCheck, title: 'We review it', desc: 'Our team checks the listing before publishing. If something needs fixing we tell you why, so you can update and resubmit.' },
   { icon: Users, title: 'We handle enquiries', desc: `Buyers and tenants contact ${BUSINESS.name} — not you directly. We screen them, understand their requirement and keep you informed.` },
   { icon: PhoneCall, title: 'We coordinate visits', desc: 'We confirm a convenient time with you and accompany or arrange site visits.' },
@@ -59,9 +59,14 @@ export default function SellPropertyPage() {
                 <li className="flex gap-2"><ClipboardCheck className="h-4 w-4 shrink-0 text-accent" /> Carpet/built-up area, floor, furnishing and amenities</li>
                 <li className="flex gap-2"><ShieldCheck className="h-4 w-4 shrink-0 text-accent" /> Ownership documents — we may ask to see them before visits</li>
               </ul>
-              <Link href="/list-property" className="mt-6 inline-flex items-center gap-2 rounded-lg bg-primary px-6 py-3 text-sm font-semibold text-primary-foreground hover:bg-primary/90">
-                List your property <ArrowRight className="h-4 w-4" />
-              </Link>
+              <div className="mt-6 flex flex-wrap items-center gap-4">
+                <Link href="/post-property" className="inline-flex items-center gap-2 rounded-lg bg-primary px-6 py-3 text-sm font-semibold text-primary-foreground hover:bg-primary/90">
+                  Post your property, no account needed <ArrowRight className="h-4 w-4" />
+                </Link>
+                <Link href="/list-property" className="text-sm font-semibold text-primary underline-offset-4 hover:underline">
+                  Or use an owner account
+                </Link>
+              </div>
             </div>
             <div className="rounded-xl border border-border bg-card p-6">
               <h2 className="font-serif text-2xl font-bold">Prefer we call you?</h2>

@@ -2,6 +2,7 @@
 
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowRight, BedDouble, Box, Building2, ChevronRight, ChevronsDown, Compass, Map as MapIcon, Maximize2, MapPin, Minimize2, Minus, Plus, RotateCcw } from 'lucide-react';
 import { WebGLBoundary } from '@/components/three/webgl-boundary';
@@ -26,7 +27,6 @@ import { CompareTray } from './compare-tray';
 import { CityHint } from './city-hint';
 import { LocatePanel } from './locate-panel';
 import { WelcomeIntent, rememberWelcome, shouldWelcome } from './welcome-intent';
-import { SellQuickForm } from './sell-quick-form';
 import { CityCard } from './city-card';
 import { LandmarkCard } from './landmark-card';
 import { LANDMARKS, type LandmarkId } from '@/lib/home-quest/landmarks';
@@ -122,7 +122,7 @@ export function CityExplorer({ variant = 'card', onMinimize, localities }: Explo
     });
   }, []);
   // "Sell my property" from the welcome card: a short form that stays open until closed.
-  const [sellOpen, setSellOpen] = useState(false);
+  const router = useRouter();
   const [celebrate, setCelebrate] = useState<Badge[]>([]);
   const commandId = useRef(0);
   // Full-screen city on the home page: the wheel scrolls the page; a short tip explains zooming.
@@ -304,7 +304,7 @@ export function CityExplorer({ variant = 'card', onMinimize, localities }: Explo
 
   return (
     <div className="hq-explorer">
-      <div ref={stageRef} className={full ? 'hq-stage hq-stage-full' : 'hq-stage'} data-view={view} data-scene={sceneState} data-panel={Boolean(sellOpen || selectedLandmark || activeListing || welcomeOpen || locateOpen || questOpen || (matchesOpen && filtering) || zone)}>
+      <div ref={stageRef} className={full ? 'hq-stage hq-stage-full' : 'hq-stage'} data-view={view} data-scene={sceneState} data-panel={Boolean(selectedLandmark || activeListing || welcomeOpen || locateOpen || questOpen || (matchesOpen && filtering) || zone)}>
         <div className="hq-stage-map" aria-hidden={show3D && sceneState === 'ready'}>
           <CityMap2D zones={zones} selected={selected} visited={progress.zonesVisited} onSelect={select} listings={listingTotals} landmark={selectedLandmark} onSelectLandmark={selectLandmark} />
         </div>
@@ -392,9 +392,7 @@ export function CityExplorer({ variant = 'card', onMinimize, localities }: Explo
           <div className="hq-stage-zoom" role="group" aria-label="Zoom">{zoomButtons}</div>
         )}
 
-        {sellOpen ? (
-          <SellQuickForm localities={localities ?? []} onClose={() => setSellOpen(false)} />
-        ) : selectedLandmark ? (
+        {selectedLandmark ? (
           <LandmarkCard key={selectedLandmark} id={selectedLandmark} onClose={() => selectLandmark(null)} />
         ) : activeListing ? (
           <ListingCard
@@ -415,7 +413,7 @@ export function CityExplorer({ variant = 'card', onMinimize, localities }: Explo
             }}
             onSell={() => {
               dismissWelcome();
-              setSellOpen(true);
+              router.push('/post-property');
             }}
             onClose={dismissWelcome}
           />

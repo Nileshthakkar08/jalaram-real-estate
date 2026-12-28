@@ -52,7 +52,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const base = publicSiteUrl();
   // Only canonical, indexable pages. /list-property is a sign-in gateway (noindex), and the
   // homepage uses the trailing slash to match its canonical URL.
-  const staticPages = ['/', '/properties', '/buy', '/rent', '/sell-property', '/about', '/contact', '/privacy-policy', '/terms'];
+  const staticPages = ['/', '/properties', '/buy', '/rent', '/sell-property', '/post-property', '/about', '/contact', '/privacy-policy', '/terms'];
   // Area pages (/areas/x) canonicalise to these clean search URLs, so only the latter are listed.
   const properties = await allPublicProperties();
 

@@ -14,6 +14,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Str;
 
 #[Fillable(['name', 'email', 'phone', 'password', 'role', 'permissions', 'is_active'])]
 #[Hidden(['password', 'remember_token'])]
@@ -29,6 +30,12 @@ class User extends Authenticatable implements MustVerifyEmail
     public const ROLE_ADMIN = 'admin';
 
     public const ROLES = [self::ROLE_OWNER, self::ROLE_TEAM, self::ROLE_ADMIN];
+
+    /**
+     * System account that holds listings submitted from the website without an owner account.
+     * Nobody can sign in to it: the address cannot receive mail and the password is random.
+     */
+    public const GUEST_LISTING_EMAIL = 'website-listings@aapnuhomes.invalid';
 
     /** Grantable to team members; admins implicitly hold every permission. */
     public const PERMISSIONS = [
@@ -105,13 +112,38 @@ class User extends Authenticatable implements MustVerifyEmail
         return $this->hasMany(NotificationPreference::class);
     }
 
+    /** The system account for website submissions, created the first time it is needed. */
+    public static function guestListingAccount(): self
+    {
+        return static::query()->firstOrCreate(
+            ['email' => self::GUEST_LISTING_EMAIL],
+            [
+                'name' => 'Website submission',
+                'role' => self::ROLE_OWNER,
+                'is_active' => true,
+                'password' => Str::random(64),
+            ],
+        );
+    }
+
+    public function isGuestListingAccount(): bool
+    {
+        return $this->email === self::GUEST_LISTING_EMAIL;
+    }
+
     public function sendPasswordResetNotification($token): void
     {
+        if ($this->isGuestListingAccount()) {
+            return;
+        }
         $this->notify(new ResetPasswordNotification($token));
     }
 
     public function sendEmailVerificationNotification(): void
     {
+        if ($this->isGuestListingAccount()) {
+            return;
+        }
         $this->notify(new VerifyEmailNotification);
     }
 }
