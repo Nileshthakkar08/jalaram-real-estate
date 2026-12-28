@@ -78,6 +78,10 @@ lock() {
 }
 
 valid_id() { [[ "$1" =~ ^[0-9]{8}-[0-9]{6}$ ]]; }
+# A release this script created: it carries a .release file. Anything else in releases/ (folders
+# made by hand before this pipeline existed, possibly still serving the legacy site) is never
+# pruned, promoted or rolled back to.
+managed_id() { valid_id "$1" && [[ -f "$RELEASES_DIR/$1/.release" ]]; }
 
 # Release metadata: releases/<id>/.release (key=value lines).
 meta_get() { sed -n "s/^$2=//p" "$RELEASES_DIR/$1/.release" 2>/dev/null | tail -n 1; }
@@ -292,13 +296,14 @@ cmd_deploy() {
     [[ "$rid" == "$cur" || "$rid" == "$prev" ]] && continue
     log "stopping earlier staged release $rid"
     pm2_remove "$name"
-    if valid_id "$rid" && [[ -d "$RELEASES_DIR/$rid" ]]; then meta_set "$rid" status retired; fi
+    if managed_id "$rid"; then meta_set "$rid" status retired; fi
   done < <(pm2_names)
 
   check_memory
 
   local rel="$RELEASES_DIR/$DEPLOY_ID"
   mkdir -p "$rel"
+  meta_set "$DEPLOY_ID" status unpacking   # marks the folder as ours before anything else lands in it
   DEPLOY_PHASE="starting"
   tar -xzf "$tarball" -C "$rel" --no-same-owner --no-same-permissions
   [[ -f "$rel/server.js" && -f "$rel/.next/BUILD_ID" && -d "$rel/.next/static" && -d "$rel/public" ]] ||
@@ -342,7 +347,7 @@ cmd_deploy() {
 # Switch Nginx to <id>; verify the public site; on failure switch back to what was live.
 promote() {
   local id=$1 port name build_id info
-  valid_id "$id" && [[ -d "$RELEASES_DIR/$id" ]] || die "unknown release $id"
+  managed_id "$id" || die "unknown release $id (not created by this script)"
   port=$(meta_get "$id" port)
   name="$PM2_PREFIX$id"
   build_id=$(meta_get "$id" build_id)
@@ -405,7 +410,7 @@ retire_old() {
     fi
     log "removing PM2 process of old release $rid"
     pm2_remove "$name"
-    if valid_id "$rid" && [[ -d "$RELEASES_DIR/$rid" ]]; then meta_set "$rid" status retired; fi
+    if managed_id "$rid"; then meta_set "$rid" status retired; fi
   done < <(pm2_names)
   return 0
 }
@@ -416,7 +421,7 @@ prune_releases() {
   prev=$(state_get previous | awk '{print $1}')
   while read -r dir; do
     rid=$(basename "$dir")
-    valid_id "$rid" || continue
+    managed_id "$rid" || continue
     if [[ "$rid" == "$cur" || "$rid" == "$prev" ]]; then continue; fi
     keep=$((keep + 1))
     ((keep <= KEEP_RELEASES)) && continue
@@ -458,7 +463,7 @@ cmd_rollback() {
     # The legacy process's own /api rewrite may not reach the API; its API is checked publicly below.
     "$HEALTH" local-home "$target_port" || die "nothing healthy on legacy port $target_port; not switching"
   else
-    valid_id "$target" && [[ -d "$RELEASES_DIR/$target" ]] || die "unknown release $target"
+    managed_id "$target" || die "unknown release $target (not created by this script)"
     local name="$PM2_PREFIX$target" info
     target_port=$(meta_get "$target" port)
     info=$(pm2_info "$name")
@@ -507,6 +512,7 @@ cmd_status() {
   while read -r dir; do
     rid=$(basename "$dir")
     valid_id "$rid" || continue
+    if ! managed_id "$rid"; then printf '  %s  not made by this script: left alone\n' "$rid"; continue; fi
     printf '  %s  status=%-8s port=%-5s sha=%s\n' "$rid" "$(meta_get "$rid" status)" "$(meta_get "$rid" port)" "$(meta_get "$rid" sha | cut -c1-12)"
   done < <(find "$RELEASES_DIR" -mindepth 1 -maxdepth 1 -type d 2>/dev/null | sort -r)
   echo

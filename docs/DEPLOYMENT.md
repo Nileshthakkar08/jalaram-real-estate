@@ -457,7 +457,7 @@ Copies of the upstream file are in `/var/backups/aapnu-nginx/` (newest 50), and 
 | `port N is not in ALLOWED_PORTS` | `PORT_MIN`/`PORT_MAX` outside the helper's list | Keep them inside `/etc/aapnu-frontend-switch.conf` |
 | `another deploy, promote or rollback is running` | A run is in progress (or crashed while holding the lock) | Wait; if nothing is running, `ps aux | grep aapnu-deploy` |
 
-Failed releases stay in `releases/` (status `failed`) for investigation. The 3 newest non-live releases (`KEEP_RELEASES`) are kept and older ones are pruned.
+Failed releases stay in `releases/` (status `failed`) for investigation. The 3 newest non-live releases (`KEEP_RELEASES`) are kept and older ones are pruned. Only releases the script created (they carry a `.release` file) are ever pruned, promoted or rolled back to: folders made in `releases/` by hand before this pipeline, such as the one the legacy site on port 3300 runs from, are listed by `status` as "left alone" and never touched.
 
 ### Deploying without GitHub Actions
 
