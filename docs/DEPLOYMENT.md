@@ -241,7 +241,8 @@ Laravel, PHP-FPM, the database and migrations are never touched by the pipeline.
 | `deploy/server/rollback.sh` | Manual rollback (wrapper around `aapnu-deploy.sh rollback`) |
 | `deploy/server/aapnu-frontend-switch` | Root helper that changes the Nginx frontend upstream port, and nothing else |
 | `deploy/server/deploy.conf.example` | Optional server settings (ports, memory limits, paths) |
-| `deploy/server/inspect-server.sh` | Read-only server inspection, run before setting up |
+| `deploy/server/bootstrap-server.sh` | One-time server preparation, run by root: `check`, `apply`, `nginx`, `undo-nginx` |
+| `deploy/server/inspect-server.sh` | Read-only server inspection |
 
 **Server layout**
 
@@ -280,7 +281,7 @@ Laravel, PHP-FPM, the database and migrations are never touched by the pipeline.
    |---|---|
    | `DEPLOY_HOST` | the server's IP address |
    | `DEPLOY_USER` | `deploy` |
-   | `DEPLOY_SSH_KEY` | the **private** key created in server step 2 (whole file, including the BEGIN/END lines) |
+   | `DEPLOY_SSH_KEY` | the **private** key `~/.ssh/aapnu_deploy_key` from the laptop steps (whole file, including the BEGIN/END lines) |
    | `DEPLOY_KNOWN_HOSTS` | recommended: the output of `ssh-keyscan -t ed25519 <server-ip>`, checked against the server's own `/etc/ssh/ssh_host_ed25519_key.pub`. Without it the workflow trusts whatever key it sees and logs a warning |
    | `BUILD_API_INTERNAL_KEY` | optional: the API's `INTERNAL_API_KEY`, so pre-rendering during the build isn't rate limited |
 
@@ -296,115 +297,109 @@ Laravel, PHP-FPM, the database and migrations are never touched by the pipeline.
 
 ### Server preparation (one time)
 
-Run these yourself, as root or with `sudo`. Nothing here restarts Laravel, PHP-FPM or the current website.
+Everything below is done by `deploy/server/bootstrap-server.sh`, run by you as root. Every step checks first and skips what is already done, so it is safe to run again. It never reads or copies `/var/www/jalaram/project/.env`, never touches root's PM2 or the processes on 3000, 3100, 3200 and 3300, and never restarts Laravel, PHP-FPM, MySQL or Nginx (Nginx is only *reloaded*, and only after `nginx -t` passes).
 
-**Step 0: inspect, and share the output before going further.**
+What it sets up:
 
-```bash
-# copy deploy/server/inspect-server.sh to the server, then:
-sudo bash inspect-server.sh > ~/inspect.txt 2>&1
-```
+| Item | Detail |
+|---|---|
+| User `deploy` | Password login locked, home folder 700. Not in any extra group |
+| SSH key | Added to `/home/deploy/.ssh/authorized_keys` with `no-port-forwarding,no-agent-forwarding,no-X11-forwarding,no-pty` |
+| Folders | `/var/www/jalaram/{releases,shared,scripts,incoming}` (750) and `shared/{state,logs}` (700), owned by `deploy`. `project/` and `api/` are untouched |
+| Private PM2 | PM2 7.1.2 installed by root into `/opt/aapnu-pm2` (root-owned, readable by everyone, writable only by root; npm runs with `--ignore-scripts`). The deploy user runs its own PM2 daemon with `PM2_HOME=/home/deploy/.pm2`, so it cannot see or control root's processes, and root's `/usr/lib/node_modules/pm2` keeps its permissions |
+| PM2 on boot | `pm2-deploy.service` (`User=deploy`, runs `pm2 resurrect`). Enabled, not started. `pm2-root` is untouched |
+| Switch helper | `/usr/local/sbin/aapnu-frontend-switch` (root, 755) and `/etc/aapnu-frontend-switch.conf`: `ALLOWED_PORTS="3300 3401-3499"` |
+| sudo rule | `/etc/sudoers.d/aapnu-deploy` (0440, checked with `visudo`): `deploy ALL=(root) NOPASSWD: /usr/local/sbin/aapnu-frontend-switch`. That is the only root command the deploy user can run |
+| Settings | `shared/deploy.conf` (this server's values, see `deploy.conf.example`) and `shared/frontend.env` (deploy, 600) with **empty** values for you to fill in. Neither is ever overwritten |
+| Scripts | `aapnu-deploy.sh`, `health-check.sh`, `rollback.sh` copied into `/var/www/jalaram/scripts/` |
 
-It is read-only and prints key names, never values. It shows which user owns the current PM2 processes, the Node and PM2 paths, the live `proxy_pass` line(s), whether `nginx.conf` includes `conf.d/*.conf`, whether `/_next/static` is served from disk, the free memory, and where the current production env file is. Some steps below depend on these answers.
+**What the helper allows.** As root it: refuses ports outside `ALLOWED_PORTS`, refuses a port nothing is listening on, copies the current upstream file to `/var/backups/aapnu-nginx/`, writes `/etc/nginx/conf.d/aapnu-frontend-upstream.conf` (only an `upstream aapnu_frontend { server 127.0.0.1:<port>; }` block), runs `nginx -t`, restores the copy without reloading if the test fails, and otherwise runs `systemctl reload nginx`. It edits no other file.
 
-**Step 1: deploy user**
-
-```bash
-sudo adduser --disabled-password --gecos "" deploy
-sudo usermod -aG www-data deploy
-```
-
-**Step 2: SSH key for GitHub Actions** (run this on your own machine, not on the server)
-
-```bash
-ssh-keygen -t ed25519 -N "" -C "github-actions-aapnu" -f aapnu_deploy_key
-# aapnu_deploy_key      → GitHub secret DEPLOY_SSH_KEY
-# aapnu_deploy_key.pub  → copy it to the server, then on the server:
-sudo install -d -m 700 -o deploy -g deploy /home/deploy/.ssh
-sudo tee -a /home/deploy/.ssh/authorized_keys < aapnu_deploy_key.pub
-sudo chown deploy:deploy /home/deploy/.ssh/authorized_keys && sudo chmod 600 /home/deploy/.ssh/authorized_keys
-```
-
-**Step 3: Node 22 and PM2 for the deploy user**
-
-Step 0 shows where `node` and `pm2` live. If they are system-wide (`/usr/bin/node`, `/usr/bin/pm2` or `/usr/lib/node_modules`), nothing needs installing. Check with:
+#### On your laptop
 
 ```bash
-sudo -u deploy -H bash -c 'node -v && pm2 -v'
+cd /var/www/html/jalaram-real-estate          # the repository
+
+# 1. A key pair used only by GitHub Actions
+ssh-keygen -t ed25519 -N "" -C "github-actions-aapnu" -f ~/.ssh/aapnu_deploy_key
+#    ~/.ssh/aapnu_deploy_key      → GitHub secret DEPLOY_SSH_KEY (never copy it to the server)
+#    ~/.ssh/aapnu_deploy_key.pub  → goes to the server below
+
+# 2. Copy the bootstrap kit and the public key to the server (as the admin account you use today)
+scp -r deploy/server root@143.244.140.225:/root/aapnu-bootstrap
+scp ~/.ssh/aapnu_deploy_key.pub root@143.244.140.225:/root/aapnu-bootstrap/
+
+# 3. The server's SSH host key, for the DEPLOY_KNOWN_HOSTS secret
+ssh-keyscan -t ed25519 143.244.140.225
+#    compare the key with the server's own: ssh root@143.244.140.225 cat /etc/ssh/ssh_host_ed25519_key.pub
 ```
 
-If they are under root's nvm, the deploy user can't see them. Either install Node 22 system-wide (NodeSource) plus `sudo npm i -g pm2`, or set `NODE_BIN` / `PM2_BIN` in `shared/deploy.conf` to paths the deploy user can run.
+Then add the GitHub secrets and variables (see [GitHub setup](#github-setup)). Leave `DEPLOY_MODE` unset.
 
-Then make the deploy user's PM2 start on boot:
+#### On the server (as root, or prefix each command with `sudo`)
 
 ```bash
-sudo env PATH="$PATH" pm2 startup systemd -u deploy --hp /home/deploy
+cd /root/aapnu-bootstrap
+
+# 1. Read-only check. Changes nothing. Must end with "0 failure(s)".
+bash bootstrap-server.sh check
+
+# 2. Create the deploy user, folders, private PM2, helper, sudo rule, boot unit, settings.
+#    Needs ~200 MB free RAM and access to registry.npmjs.org for the one PM2 install.
+bash bootstrap-server.sh apply --pubkey /root/aapnu-bootstrap/aapnu_deploy_key.pub
+
+# 3. Fill in the frontend environment yourself (see the values below). Opened as deploy;
+#    nothing is printed.
+sudo -u deploy -H nano /var/www/jalaram/shared/frontend.env
+
+# 4. Check again: frontend.env lines must say "is set" (values are never shown).
+bash bootstrap-server.sh check
+
+# 5. One-time Nginx change. Traffic stays on 3300.
+bash bootstrap-server.sh nginx
+
+# 6. Confirm that the deploy user is isolated
+sudo -u deploy -H /opt/aapnu-pm2/node_modules/.bin/pm2 list      # empty list: root's apps are not visible
+sudo -l -U deploy                                                # only aapnu-frontend-switch
+sudo /usr/local/sbin/aapnu-frontend-switch --show                # 3300
 ```
 
-**Step 4: folders**
+**Values for `shared/frontend.env` (Option A: entered by hand, not copied from root's `.env`).**
+
+| Key | Value |
+|---|---|
+| `NEXT_PUBLIC_SITE_URL` | `https://aapnuhomes.com` (already filled in) |
+| `API_INTERNAL_URL` | The Laravel API address the server uses for server-side rendering: the same value production uses today. Required |
+| `API_INTERNAL_KEY` | The API's `INTERNAL_API_KEY`: the same value production uses today. Optional, but without it server rendering can hit the API rate limit |
+
+Do not add `PORT`, `HOSTNAME` or `NODE_ENV` (the deploy script sets them) or `API_PROXY_TARGET` (it only matters at build time and is set in GitHub). A deploy refuses to start if the file is not owned by `deploy`, is readable by anyone else, or has an empty `API_INTERNAL_URL` or `NEXT_PUBLIC_SITE_URL`.
+
+**What `nginx` does.** It re-runs the Nginx checks (only `sites-enabled/aapnu-frontend`, a regular file; the exact line `proxy_pass http://127.0.0.1:3300;`; `proxy_set_header Host` present; no `/_next` location; the upstream name unused; 3300 answering 200), copies the site file to `/var/backups/aapnu-nginx/aapnu-frontend.site.<time>`, has the helper create the upstream pointing at 3300, replaces only the matching `proxy_pass` line(s) with `proxy_pass http://aapnu_frontend;`, runs `nginx -t`, reloads, and checks the homepage and `/api/v1/settings/public` through local Nginx. If the test or the checks fail, it puts the original file back, removes the upstream file and reloads. The API site, the redirect sites and `sites-available/aapnu-frontend` are not changed. Run again, it reports "already done".
+
+To undo it at any time (restores the exact original file and removes the upstream file):
 
 ```bash
-sudo install -d -o deploy -g deploy -m 750 /var/www/jalaram/releases /var/www/jalaram/shared /var/www/jalaram/scripts /var/www/jalaram/incoming
-sudo install -d -o deploy -g deploy -m 700 /var/www/jalaram/shared/state /var/www/jalaram/shared/logs
+bash /root/aapnu-bootstrap/bootstrap-server.sh undo-nginx                     # newest backup
+bash /root/aapnu-bootstrap/bootstrap-server.sh undo-nginx /var/backups/aapnu-nginx/aapnu-frontend.site.<time>
 ```
 
-**Step 5: runtime environment.** Copy the values the current production process uses. Step 0 shows which file they come from (e.g. `/var/www/jalaram/project/.env.production`).
+**Memory.** The server has about 370 MB of RAM free. The deploy user's PM2 daemon uses about 40–60 MB and a release 150–250 MB. A deploy refuses to start a release when free RAM is under 220 MB (`MIN_RAM_MB`) or RAM plus free swap is under 400 MB (`MIN_AVAILABLE_MB`), and `KEEP_PREVIOUS_RUNNING=0` stops the previous release after a switch. If deploys are refused for memory, the root-owned test processes on 3000, 3100 and 3200 are the candidates to stop, but that is your decision: the scripts never touch them.
 
-```bash
-sudo install -o deploy -g deploy -m 600 /dev/null /var/www/jalaram/shared/frontend.env
-sudo nano /var/www/jalaram/shared/frontend.env
-#   NEXT_PUBLIC_SITE_URL=...     (same as today)
-#   API_INTERNAL_URL=...         (same as today)
-#   API_INTERNAL_KEY=...         (same as today, if set)
-```
-
-Do not add `PORT` or `HOSTNAME`; the deploy script sets those.
-
-**Step 6: Nginx switch helper and its sudo rule**
-
-```bash
-sudo install -o root -g root -m 0755 deploy/server/aapnu-frontend-switch /usr/local/sbin/aapnu-frontend-switch
-echo 'deploy ALL=(root) NOPASSWD: /usr/local/sbin/aapnu-frontend-switch' | sudo tee /etc/sudoers.d/aapnu-deploy
-sudo chmod 440 /etc/sudoers.d/aapnu-deploy && sudo visudo -cf /etc/sudoers.d/aapnu-deploy
-```
-
-That is the only root command the deploy user can run. It accepts only a port number on which something is already listening.
-
-**Step 7: one-time Nginx change. It moves no traffic.** Today the frontend `location /` has a fixed `proxy_pass http://127.0.0.1:<port>;` (port 3100 at the time of writing; Step 0 confirms it). Move that port into an upstream that the helper manages. Run these **only after** Step 0 confirms that:
-- `nginx.conf` includes `/etc/nginx/conf.d/*.conf` inside `http {}`;
-- every frontend `proxy_pass` line is exactly `proxy_pass http://127.0.0.1:3100;`, with no path after the port.
-
-If `/_next/static` is served from a folder on disk, tell the developer first: that location must also go to the upstream.
-
-```bash
-LIVE=3100                                   # the port from Step 0
-SITE=/etc/nginx/sites-enabled/aapnu-frontend
-sudo cp -a "$(readlink -f $SITE)" /root/aapnu-frontend.before-upstream.$(date +%F-%H%M)
-sudo /usr/local/sbin/aapnu-frontend-switch $LIVE        # creates conf.d/aapnu-frontend-upstream.conf, tests, reloads
-sudo sed -i "s#proxy_pass http://127.0.0.1:$LIVE;#proxy_pass http://aapnu_frontend;#" "$(readlink -f $SITE)"
-sudo grep -n 'proxy_pass' "$(readlink -f $SITE)"        # frontend lines now say http://aapnu_frontend; API/PHP lines unchanged
-sudo nginx -t && sudo systemctl reload nginx
-curl -s -o /dev/null -w '%{http_code}\n' https://aapnuhomes.com/                          # 200
-curl -s -o /dev/null -w '%{http_code}\n' https://aapnuhomes.com/api/v1/settings/public    # 200
-```
-
-To undo: copy the backup from `/root/` back, then run `nginx -t` and `systemctl reload nginx`.
-
-**Memory check before the first deploy:** each Next.js process uses about 150–250 MB. If Step 0 shows `jalaram-frontend-test`, `-test-2` and `-test-3` running and they aren't needed, stop them first, e.g. `pm2 stop jalaram-frontend-test-2` as their owner. A deploy refuses to start when RAM plus free swap is below 300 MB (`MIN_AVAILABLE_MB`).
+**Undoing the whole preparation** (only if you abandon the pipeline, after `undo-nginx`): `systemctl disable pm2-deploy`, then remove `/etc/systemd/system/pm2-deploy.service`, `/etc/sudoers.d/aapnu-deploy`, `/usr/local/sbin/aapnu-frontend-switch`, `/etc/aapnu-frontend-switch.conf` and `/opt/aapnu-pm2`, stop the deploy user's PM2 (`sudo -u deploy -H /opt/aapnu-pm2/node_modules/.bin/pm2 kill`), and delete the `deploy` user and `/var/www/jalaram/{releases,shared,scripts,incoming}`. Nothing else was changed.
 
 ### First deployment (controlled, nothing switched)
 
-1. Leave `DEPLOY_MODE` unset. Push to `main`, or run **Actions → Deploy frontend → Run workflow** with mode `stage`.
+1. Leave `DEPLOY_MODE` unset. Run **Actions → Deploy frontend → Run workflow** with mode `stage` (or push to `main`).
 2. In the run log, the deploy job ends with `release <id> … is healthy on 127.0.0.1:<port>` and `stage mode: production traffic NOT switched`.
 3. On the server: `sudo -u deploy -H /var/www/jalaram/scripts/aapnu-deploy.sh status`.
-4. Look at the new release privately: `ssh -L <port>:127.0.0.1:<port> deploy@<server-ip>`, then open `http://localhost:<port>`. Pages load. Data and API calls go through `https://api.aapnuhomes.com`; logins only work on the real domain.
-5. **Cutover, once you approve it:**
+4. Look at the new release privately. The deploy key cannot open tunnels, so use your admin account: on your laptop `ssh -L <port>:127.0.0.1:<port> root@143.244.140.225`, then open `http://localhost:<port>`. Data and API calls go through `https://api.aapnuhomes.com`; logins only work on the real domain.
+5. **Cutover, only once you approve it:**
    ```bash
    sudo -u deploy -H /var/www/jalaram/scripts/aapnu-deploy.sh promote <release-id>
    ```
-   It switches Nginx, checks the public site and the new build ID, and switches straight back if anything fails. The old process (e.g. `jalaram-frontend` on 3100) keeps running as the `legacy` fallback.
-6. Work through the verification checklist below. When you're satisfied, set `DEPLOY_MODE=live`. From then on, every push to `main` goes live automatically when its checks pass.
-7. After a few good deploys, stop the legacy process and the old test processes to free memory. Keep `/var/www/jalaram/project` until you no longer need it.
+   It records 3300 as the `legacy` fallback, switches Nginx, checks the public site and that the new build ID is served, and switches straight back to 3300 if anything fails. `jalaram-frontend-test-3` (root, 3300) keeps running.
+6. Work through the verification checklist below. When you're satisfied, set the variable `DEPLOY_MODE=live`. From then on, every push to `main` goes live automatically when its checks pass.
+7. Root's old processes and `/var/www/jalaram/project` stay as they are until you decide to retire them.
 
 ### Verification checklist
 
@@ -415,25 +410,34 @@ To undo: copy the backup from `/root/` back, then run `nginx -t` and `systemctl 
 - [ ] An enquiry or the quick sell form submits.
 - [ ] `https://api.aapnuhomes.com/api/v1/settings/public` returns 200.
 - [ ] The SSL certificate is unchanged, and `http://` and `www.` still redirect as before.
-- [ ] `pm2 logs aapnu-web-<id> --lines 50` (as deploy) shows no errors.
+- [ ] `sudo -u deploy -H /opt/aapnu-pm2/node_modules/.bin/pm2 logs aapnu-web-<id> --lines 50 --nostream` shows no errors.
 
 ### Rolling back
 
 ```bash
 sudo -u deploy -H /var/www/jalaram/scripts/rollback.sh                  # previous release
 sudo -u deploy -H /var/www/jalaram/scripts/rollback.sh 20261226-143005  # a specific release
-sudo -u deploy -H /var/www/jalaram/scripts/rollback.sh legacy           # the pre-pipeline process
+sudo -u deploy -H /var/www/jalaram/scripts/rollback.sh legacy           # back to root's process on 3300
 ```
 
-The target is started if needed and health-checked on its own port before Nginx is switched. Then the public site is verified. The previous release stays running after each switch (`KEEP_PREVIOUS_RUNNING=1`), so rolling back to it takes seconds.
+The target is started if needed and health-checked on its own port before Nginx is switched (for `legacy`: the homepage on 3300; root's process is never started or restarted by the scripts). Then the public site is verified. On this server the previous release is stopped after a switch (`KEEP_PREVIOUS_RUNNING=0`), so rolling back to it restarts it first, which takes a few seconds.
 
-**Emergency, without the scripts:** `sudo /usr/local/sbin/aapnu-frontend-switch <port of a healthy process>`. Copies of the upstream file are kept in `/var/backups/aapnu-nginx/`.
+**If a deploy or promote fails,** nothing needs doing by hand: before the switch production is untouched, and after it the script switches back to the previous port and removes the failed process.
+
+**Emergency, without the deploy scripts** (as root):
+
+```bash
+/usr/local/sbin/aapnu-frontend-switch 3300                              # point the site back at root's process on 3300
+bash /root/aapnu-bootstrap/bootstrap-server.sh undo-nginx               # or: restore the original Nginx site file entirely
+```
+
+Copies of the upstream file are in `/var/backups/aapnu-nginx/` (newest 50), and the original site file is `aapnu-frontend.site.<time>` in the same folder.
 
 ### Monitoring
 
 - **GitHub:** the Actions tab → Deploy frontend → the run → the *Deploy release* step.
 - **Server deploy logs:** `/var/www/jalaram/shared/logs/deploy-<id>.log`, plus `promote-*` and `rollback-*`.
-- **App logs:** `sudo -u deploy -H pm2 logs aapnu-web-<id>`, and `sudo -u deploy -H pm2 list`.
+- **App logs:** `sudo -u deploy -H /opt/aapnu-pm2/node_modules/.bin/pm2 logs aapnu-web-<id>`, and `… pm2 list`. Root's `pm2 list` shows only the old processes.
 - **Nginx:** `/var/log/nginx/error.log`. Switch history: `ls -lt /var/backups/aapnu-nginx/`.
 
 ### Troubleshooting
@@ -442,17 +446,18 @@ The target is started if needed and health-checked on its own port before Nginx 
 |---|---|---|
 | `Repository secret … is not set` | Missing GitHub secret | Add it (see GitHub setup) |
 | `Host key verification failed` | Wrong or changed `DEPLOY_KNOWN_HOSTS` | Re-check the server key fingerprint and update the secret |
-| `Permission denied (publickey)` | Public key not in `/home/deploy/.ssh/authorized_keys`, or wrong permissions | Redo server step 2 |
-| `required tool not found: pm2` / `node` | Not on the deploy user's PATH | Server step 3, or set `PM2_BIN` / `NODE_BIN` in `shared/deploy.conf` |
-| `runtime environment file … missing` / `does not define …` | `shared/frontend.env` incomplete | Server step 5 |
-| `only N MB available` | Too many Next.js processes running | Stop unused PM2 processes |
+| `Permission denied (publickey)` | Public key not in `/home/deploy/.ssh/authorized_keys`, or wrong permissions | Re-run `bootstrap-server.sh apply --pubkey …` |
+| `required tool not found: pm2` / `node` | Private PM2 missing | Re-run `bootstrap-server.sh apply`; check `PM2_BIN` / `NODE_BIN` in `shared/deploy.conf` |
+| `runtime environment file …` missing / empty value / wrong owner or mode | `shared/frontend.env` incomplete | Fill it in as deploy; it must be `deploy`-owned, mode 600 |
+| `not enough memory to start a release` | Too little free RAM | See the memory note in Server preparation |
 | `PM2 process … is not online` / `fatal startup errors` | The release crashes on start | `pm2 logs aapnu-web-<id>`; production was not touched |
 | `API … status 502/500` on the test port | `API_PROXY_TARGET` unreachable from the server, or the API is down | `curl https://api.aapnuhomes.com/api/v1/settings/public` from the server |
-| `public site serves build … 404`, then an automatic rollback | Nginx serves `/_next/static` from disk, or the upstream wasn't switched | See server step 7; check `aapnu-frontend-switch --show` |
-| `cannot run sudo -n …aapnu-frontend-switch` | Sudoers rule missing | Server step 6 |
+| `public site serves build … 404`, then an automatic rollback | The frontend `proxy_pass` isn't using the upstream | `bootstrap-server.sh check`; `aapnu-frontend-switch --show` |
+| `cannot run sudo -n …aapnu-frontend-switch` | Sudoers rule missing | Re-run `bootstrap-server.sh apply` |
+| `port N is not in ALLOWED_PORTS` | `PORT_MIN`/`PORT_MAX` outside the helper's list | Keep them inside `/etc/aapnu-frontend-switch.conf` |
 | `another deploy, promote or rollback is running` | A run is in progress (or crashed while holding the lock) | Wait; if nothing is running, `ps aux | grep aapnu-deploy` |
 
-Failed releases stay in `releases/` (status `failed`) for investigation. The 5 newest non-live releases are kept and older ones are pruned.
+Failed releases stay in `releases/` (status `failed`) for investigation. The 3 newest non-live releases (`KEEP_RELEASES`) are kept and older ones are pruned.
 
 ### Deploying without GitHub Actions
 
@@ -502,7 +507,7 @@ Copy backups off the server, for example to an object-storage bucket. Test a res
 ## Logs and monitoring
 
 - Laravel: `api/storage/logs/laravel.log`. Set `LOG_CHANNEL=daily` and `LOG_LEVEL=warning` in production.
-- Next.js: `pm2 logs aapnu-web-<release-id>` (as the deploy user). Deploy logs are in `/var/www/jalaram/shared/logs/`.
+- Next.js: `sudo -u deploy -H /opt/aapnu-pm2/node_modules/.bin/pm2 logs aapnu-web-<release-id>`. Deploy logs are in `/var/www/jalaram/shared/logs/`.
 - Nginx: `/var/log/nginx/access.log`, `error.log`
 - Health check: `GET /up` (Laravel). Point an uptime monitor at it and at the homepage.
 - Business audit trail: `/admin/audit-logs`.

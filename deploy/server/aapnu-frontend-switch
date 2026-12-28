@@ -11,11 +11,39 @@
 # It edits one file, /etc/nginx/conf.d/aapnu-frontend-upstream.conf, which holds only the
 # `upstream aapnu_frontend` block. Server blocks, SSL, the API, Sanctum and storage routes are
 # never touched.
+#
+# Only ports in ALLOWED_PORTS may be chosen (the legacy production port and the release range),
+# so the deploy user cannot point the site at any other local service. Override in the root-owned
+# /etc/aapnu-frontend-switch.conf, e.g.  ALLOWED_PORTS="3300 3401-3499".
 set -Eeuo pipefail
 PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 
 CONF=/etc/nginx/conf.d/aapnu-frontend-upstream.conf
 BACKUP_DIR=/var/backups/aapnu-nginx
+SETTINGS=/etc/aapnu-frontend-switch.conf
+ALLOWED_PORTS="3300 3401-3499"
+if [[ -f "$SETTINGS" ]]; then
+  # Read only a root-owned file nobody else can write; take only the ALLOWED_PORTS value.
+  if [[ "$(stat -c '%u' "$SETTINGS")" != "0" ]] || (( 8#$(stat -c '%a' "$SETTINGS") & 8#022 )); then
+    echo "$SETTINGS must be owned by root and not writable by others" >&2
+    exit 2
+  fi
+  value=$(sed -nE 's/^[[:space:]]*ALLOWED_PORTS="?([0-9 -]+)"?[[:space:]]*$/\1/p' "$SETTINGS" | tail -n 1)
+  [[ -n "$value" ]] && ALLOWED_PORTS="$value"
+fi
+
+port_allowed() {
+  local item lo hi
+  for item in $ALLOWED_PORTS; do
+    if [[ "$item" =~ ^([0-9]+)-([0-9]+)$ ]]; then
+      lo=${BASH_REMATCH[1]} hi=${BASH_REMATCH[2]}
+      ((10#$1 >= lo && 10#$1 <= hi)) && return 0
+    elif [[ "$item" =~ ^[0-9]+$ ]] && ((10#$1 == item)); then
+      return 0
+    fi
+  done
+  return 1
+}
 
 current_port() {
   [[ -f "$CONF" ]] || return 0
@@ -30,6 +58,10 @@ fi
 PORT="${1:-}"
 if ! [[ "$PORT" =~ ^[0-9]{4,5}$ ]] || ((PORT < 1024 || PORT > 65535)); then
   echo "usage: aapnu-frontend-switch <port 1024-65535> | --show" >&2
+  exit 2
+fi
+if ! port_allowed "$PORT"; then
+  echo "port $PORT is not allowed (allowed: $ALLOWED_PORTS); upstream not changed" >&2
   exit 2
 fi
 if [[ $EUID -ne 0 ]]; then
@@ -72,4 +104,5 @@ systemctl reload nginx
 echo "frontend upstream -> 127.0.0.1:$PORT (previous: ${backup:-none})"
 
 # Keep the 50 newest backups.
-ls -1t "$BACKUP_DIR"/aapnu-frontend-upstream.*.conf 2>/dev/null | tail -n +51 | xargs -r rm -f
+ls -1t "$BACKUP_DIR"/aapnu-frontend-upstream.*.conf 2>/dev/null | tail -n +51 | xargs -r rm -f || true
+exit 0

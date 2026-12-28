@@ -34,13 +34,25 @@ KEEP_RELEASES=5
 KEEP_PREVIOUS_RUNNING=1
 PM2_PREFIX="aapnu-web-"
 MAX_MEMORY_RESTART="450M"
-MIN_AVAILABLE_MB=300
+MAX_OLD_SPACE_MB=""      # e.g. 320: caps the Node heap of each release (empty = Node default)
+MIN_RAM_MB=220           # real RAM (MemAvailable) needed to start a release
+MIN_AVAILABLE_MB=400     # RAM + free swap needed to start a release
 SWITCH_CMD="sudo -n /usr/local/sbin/aapnu-frontend-switch"
 NODE_BIN="node"
 PM2_BIN="pm2"
+[[ -x /opt/aapnu-pm2/node_modules/.bin/pm2 ]] && PM2_BIN="/opt/aapnu-pm2/node_modules/.bin/pm2"
 REQUIRED_ENV_KEYS="API_INTERNAL_URL NEXT_PUBLIC_SITE_URL"
 # shellcheck source=/dev/null
 [[ -f "$CONF_FILE" ]] && . "$CONF_FILE"
+
+# Never run as root: root has its own PM2 with the existing production processes, and a deploy
+# must neither see nor touch them. Releases run under the deploy user's own PM2 only.
+if [[ $EUID -eq 0 && "${AAPNU_ALLOW_ROOT:-0}" != "1" ]]; then
+  echo "aapnu-deploy.sh must run as the deploy user, not root (e.g. sudo -u deploy -H $0 ...)" >&2
+  exit 1
+fi
+export PM2_HOME="${PM2_HOME:-$HOME/.pm2}"
+MEMINFO="${AAPNU_MEMINFO:-/proc/meminfo}"
 
 STATE_DIR="$SHARED_DIR/state"
 LOG_DIR="$SHARED_DIR/logs"
@@ -117,18 +129,27 @@ pm2_names() {
 
 pm2_remove() { pm2_cmd delete "$1" >/dev/null 2>&1 || true; }
 
+# check_memory [warn]: refuse (or, for rollbacks, only warn) when a new Node process won't fit.
 check_memory() {
-  local avail
-  avail=$(awk '/^MemAvailable:/ {m=$2} /^SwapFree:/ {s=$2} END {print int((m + s) / 1024)}' /proc/meminfo)
-  log "memory available (RAM + free swap): ${avail} MB"
-  ((avail >= MIN_AVAILABLE_MB)) || die "only ${avail} MB available, need ${MIN_AVAILABLE_MB} MB to start a release safely; stop unused PM2 processes first"
+  local ram total
+  read -r ram total < <(awk '/^MemAvailable:/ {m=$2} /^SwapFree:/ {s=$2} END {print int(m / 1024), int((m + s) / 1024)}' "$MEMINFO")
+  log "memory available: ${ram} MB RAM, ${total} MB with free swap"
+  if ((ram < MIN_RAM_MB || total < MIN_AVAILABLE_MB)); then
+    local msg="not enough memory to start a release (need ${MIN_RAM_MB} MB RAM and ${MIN_AVAILABLE_MB} MB with swap); stop unused processes first"
+    [[ "${1:-}" == "warn" ]] && { log "warning: $msg"; return 0; }
+    die "$msg"
+  fi
 }
 
 check_env_file() {
   [[ -r "$ENV_FILE" ]] || die "runtime environment file $ENV_FILE is missing (see docs/DEPLOYMENT.md, server preparation)"
+  local owner mode
+  read -r owner mode < <(stat -c '%U %a' "$ENV_FILE")
+  [[ "$owner" == "$(id -un)" ]] || die "$ENV_FILE must be owned by $(id -un) (it is owned by $owner)"
+  ((8#$mode & 8#077)) && die "$ENV_FILE must not be readable by others: chmod 600 $ENV_FILE"
   local key
   for key in $REQUIRED_ENV_KEYS; do
-    grep -qE "^[[:space:]]*(export[[:space:]]+)?$key=" "$ENV_FILE" || die "$ENV_FILE does not define $key"
+    grep -qE "^[[:space:]]*(export[[:space:]]+)?$key=.+" "$ENV_FILE" || die "$ENV_FILE has no value for $key"
   done
   grep -qE '^[[:space:]]*(export[[:space:]]+)?API_INTERNAL_KEY=.+' "$ENV_FILE" || log "note: API_INTERNAL_KEY is not set; server-side rendering may be rate limited by the API"
 }
@@ -162,6 +183,7 @@ start_release() {
     . "$ENV_FILE"
     set +a
     export PORT="$port" HOSTNAME="127.0.0.1" NODE_ENV="production" NEXT_TELEMETRY_DISABLED=1
+    if [[ -n "$MAX_OLD_SPACE_MB" ]]; then export NODE_OPTIONS="--max-old-space-size=$MAX_OLD_SPACE_MB"; fi
     cd "$RELEASES_DIR/$id"
     pm2_cmd start server.js --name "$name" --cwd "$RELEASES_DIR/$id" --time \
       --max-memory-restart "$MAX_MEMORY_RESTART" --update-env >/dev/null
@@ -433,7 +455,8 @@ cmd_rollback() {
   if [[ "$target" == "legacy" ]]; then
     [[ -n "${target_port:-}" ]] || target_port=$(state_get legacy | awk '{print $2}')
     [[ -n "$target_port" ]] || die "no legacy port recorded"
-    "$HEALTH" local "$target_port" || die "nothing healthy on legacy port $target_port; not switching"
+    # The legacy process's own /api rewrite may not reach the API; its API is checked publicly below.
+    "$HEALTH" local-home "$target_port" || die "nothing healthy on legacy port $target_port; not switching"
   else
     valid_id "$target" && [[ -d "$RELEASES_DIR/$target" ]] || die "unknown release $target"
     local name="$PM2_PREFIX$target" info
@@ -441,13 +464,14 @@ cmd_rollback() {
     info=$(pm2_info "$name")
     if [[ "$info" != online* ]]; then
       if [[ "$info" != "missing" ]] && port_free "$target_port"; then
+        check_memory warn
         # No --update-env: keep the environment the release was started with.
         log "restarting $name"
         pm2_cmd restart "$name" >/dev/null
         verify_started "$target" "$target_port" 0
       else
         check_env_file
-        check_memory
+        check_memory warn
         port_free "$target_port" || target_port=$(pick_port) || die "no free port"
         log "starting release $target on 127.0.0.1:$target_port"
         start_release "$target" "$target_port"
@@ -468,6 +492,7 @@ cmd_rollback() {
   state_set current "$target" "$target_port"
   if [[ "$target" != "legacy" ]]; then meta_set "$target" status live; fi
   if valid_id "${cur_id:-}"; then meta_set "$cur_id" status previous; fi
+  retire_old
   pm2_cmd save >/dev/null 2>&1 || true
   log "rollback complete: $target is live"
 }

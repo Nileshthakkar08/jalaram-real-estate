@@ -1,29 +1,37 @@
-# /var/www/jalaram/shared/deploy.conf — optional overrides for aapnu-deploy.sh (shell syntax).
-# Copy what you need; anything left out uses the default shown.
+# /var/www/jalaram/shared/deploy.conf — overrides for aapnu-deploy.sh (shell syntax).
+# bootstrap-server.sh writes this file once with the values marked "this server"; it never
+# overwrites it afterwards. Anything left out uses the script default shown in brackets.
 
-# Public host checked after every switch (through local Nginx, no DNS needed).
-#PUBLIC_HOST="aapnuhomes.com"
+# Public host checked after every switch (through local Nginx, no DNS needed). [aapnuhomes.com]
+PUBLIC_HOST="aapnuhomes.com"
 
-# Ports new releases may use on 127.0.0.1. Keep clear of 3000, 3100, 3200, 3300 (existing PM2 apps).
-#PORT_MIN=3401
-#PORT_MAX=3499
+# Ports new releases may use on 127.0.0.1. Must sit inside ALLOWED_PORTS in
+# /etc/aapnu-frontend-switch.conf ("3300 3401-3499") and stay clear of the root-owned
+# PM2 apps on 3000, 3100, 3200 and 3300. [3401-3499]
+PORT_MIN=3401
+PORT_MAX=3499
 
-# Release folders kept on disk besides the live and previous ones.
-#KEEP_RELEASES=5
+# Release folders kept on disk besides the live and previous ones. [5] this server: 3
+KEEP_RELEASES=3
 
 # 1 = leave the previous release running after a switch (instant rollback, ~150-250 MB RAM).
-# 0 = stop it (rollback restarts it in a few seconds). Consider 0 on the 1 GB server.
-#KEEP_PREVIOUS_RUNNING=1
+# 0 = stop it (rollback restarts it in a few seconds). [1] this server (1 GB RAM): 0
+KEEP_PREVIOUS_RUNNING=0
 
-# PM2 restarts a release that grows past this.
-#MAX_MEMORY_RESTART="450M"
+# Node heap cap for a release, in MB (empty = Node's default). this server: 320
+MAX_OLD_SPACE_MB=320
 
-# Refuse to start a release when RAM + free swap is below this (MB).
-#MIN_AVAILABLE_MB=300
+# PM2 restarts a release that grows past this. [450M]
+MAX_MEMORY_RESTART="450M"
 
-# Full paths when node/pm2 are not on the deploy user's non-interactive PATH (e.g. nvm installs).
-#NODE_BIN="/usr/bin/node"
-#PM2_BIN="/usr/bin/pm2"
+# Refuse to start a release unless RAM available >= MIN_RAM_MB and
+# RAM available + free swap >= MIN_AVAILABLE_MB (rollbacks only warn). [220 / 400]
+MIN_RAM_MB=220
+MIN_AVAILABLE_MB=400
 
-# Keys that must exist in shared/frontend.env (values are never printed).
+# Full paths. PM2 is the deploy user's own copy, separate from root's /usr/bin/pm2.
+NODE_BIN="/usr/bin/node"
+PM2_BIN="/opt/aapnu-pm2/node_modules/.bin/pm2"
+
+# Keys that must have a value in shared/frontend.env (values are never printed).
 #REQUIRED_ENV_KEYS="API_INTERNAL_URL NEXT_PUBLIC_SITE_URL"

@@ -4,6 +4,9 @@
 #
 #   health-check.sh local <port>                  A release on 127.0.0.1:<port>: homepage, and the
 #                                                 API through the release's own /api proxy.
+#   health-check.sh local-home <port>             Homepage only: for the pre-pipeline (legacy)
+#                                                 process, whose own /api rewrite may not point at
+#                                                 the public API. The API is then checked publicly.
 #   health-check.sh public <host> [build-id]      The public site through local Nginx (SNI for
 #                                                 <host>, no DNS involved): homepage, API, and, when
 #                                                 build-id is given, proof that this build serves it.
@@ -19,7 +22,7 @@ TIMEOUT="${HEALTH_TIMEOUT:-10}"
 INTERVAL="${HEALTH_INTERVAL:-3}"
 
 log() { printf '[health] %s\n' "$*"; }
-usage() { sed -n '2,12p' "$0" >&2; exit 2; }
+usage() { sed -n '2,15p' "$0" >&2; exit 2; }
 
 CURL_EXTRA=()
 
@@ -93,6 +96,11 @@ case "$mode" in
     tries="${HEALTH_RETRIES:-20}"
     retry "$tries" "homepage $base/" home_ok "$base/"
     retry "$tries" "API via release proxy $base$API_PATH" api_ok "$base$API_PATH"
+    ;;
+  local-home)
+    port="${2:-}"
+    [[ "$port" =~ ^[0-9]{2,5}$ ]] || usage
+    retry "${HEALTH_RETRIES:-5}" "homepage http://127.0.0.1:$port/" home_ok "http://127.0.0.1:$port/"
     ;;
   public)
     host="${2:-}"
