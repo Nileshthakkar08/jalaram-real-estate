@@ -566,7 +566,9 @@
 .hq-listing-form { margin-top: 0.8rem; }
 @media (max-width: 767px) {
   .hq-listing-card { max-height: 58%; }
-  .hq-listing-card:has(.hq-listing-form) { max-height: 88%; }
+  /* Tall for the visit form, but stopping below the search bar (its top is 0.5rem + 40px + 0.5rem,
+     it is 46px high) so the two never overlap; the form scrolls inside. */
+  .hq-listing-card:has(.hq-listing-form) { max-height: calc(100% - 8.5rem); }
   .hq-zone-card ul.hq-listing-specs { display: grid; }
   .hq-listing-photo { aspect-ratio: 16 / 7; }
   .hq-listing-note { display: none; }
