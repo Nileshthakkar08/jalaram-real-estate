@@ -145,6 +145,33 @@ check_memory() {
   fi
 }
 
+# Export KEY=VALUE lines of the runtime environment file. The file is read as data, not run as
+# shell code, so values may contain spaces, quotes or brackets. Blank lines and # comments are
+# skipped, an optional "export " is allowed, and one pair of surrounding quotes is removed.
+# Without "export" it only checks the syntax. Errors name the line, never print its value.
+load_env_file() {
+  local mode=${1:-check} line n=0 key val
+  while IFS= read -r line || [[ -n "$line" ]]; do
+    n=$((n + 1))
+    line=${line%$'\r'}
+    [[ "$line" =~ ^[[:space:]]*(#|$) ]] && continue
+    line=${line#"${line%%[![:space:]]*}"}
+    [[ "$line" == export[[:space:]]* ]] && line=${line#export} && line=${line#"${line%%[![:space:]]*}"}
+    [[ "$line" =~ ^[A-Za-z_][A-Za-z0-9_]*= ]] || die "$ENV_FILE line $n is not KEY=VALUE (fix it with: nano $ENV_FILE)"
+    key=${line%%=*}
+    val=${line#*=}
+    if [[ "$val" =~ ^\"(.*)\"[[:space:]]*$ || "$val" =~ ^\'(.*)\'[[:space:]]*$ ]]; then
+      val=${BASH_REMATCH[1]}
+    else
+      # Unquoted: " #" starts a comment, and trailing spaces are dropped (as in .env files).
+      [[ "$val" =~ ^(.*[^[:space:]])?[[:space:]]+\#.*$ ]] && val=${BASH_REMATCH[1]}
+      val=${val%"${val##*[![:space:]]}"}
+    fi
+    [[ "$mode" == "export" ]] && export "$key=$val"
+  done <"$ENV_FILE"
+  return 0
+}
+
 check_env_file() {
   [[ -r "$ENV_FILE" ]] || die "runtime environment file $ENV_FILE is missing (see docs/DEPLOYMENT.md, server preparation)"
   local owner mode
@@ -156,6 +183,7 @@ check_env_file() {
     grep -qE "^[[:space:]]*(export[[:space:]]+)?$key=.+" "$ENV_FILE" || die "$ENV_FILE has no value for $key"
   done
   grep -qE '^[[:space:]]*(export[[:space:]]+)?API_INTERNAL_KEY=.+' "$ENV_FILE" || log "note: API_INTERNAL_KEY is not set; server-side rendering may be rate limited by the API"
+  load_env_file check
 }
 
 require_tools() {
@@ -182,16 +210,13 @@ start_release() {
   local id=$1 port=$2 name="$PM2_PREFIX$1"
   pm2_remove "$name"
   (
-    set -a
-    # shellcheck source=/dev/null
-    . "$ENV_FILE"
-    set +a
+    load_env_file export
     export PORT="$port" HOSTNAME="127.0.0.1" NODE_ENV="production" NEXT_TELEMETRY_DISABLED=1
     if [[ -n "$MAX_OLD_SPACE_MB" ]]; then export NODE_OPTIONS="--max-old-space-size=$MAX_OLD_SPACE_MB"; fi
-    cd "$RELEASES_DIR/$id"
+    cd "$RELEASES_DIR/$id" || exit 1
     pm2_cmd start server.js --name "$name" --cwd "$RELEASES_DIR/$id" --time \
       --max-memory-restart "$MAX_MEMORY_RESTART" --update-env >/dev/null
-  )
+  ) || die "could not start $name under PM2 (exit $?)"
   meta_set "$id" port "$port"
   meta_set "$id" pm2 "$name"
 }
