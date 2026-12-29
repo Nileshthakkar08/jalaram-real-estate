@@ -8,7 +8,7 @@
  * ratings or claims that would need a source.
  */
 
-import { BOARD_HALF, ZONE_RADIUS, onLandmark, riverClearance } from '@/components/three/city/shared';
+import { BOARD_HALF, ZONE_RADIUS, nearCompactLandmark, onLandmark, riverClearance } from '@/components/three/city/shared';
 
 /** A zone is keyed by its locality slug. */
 export type ZoneId = string;
@@ -246,6 +246,7 @@ function siteIsClear(x: number, z: number, placed: [number, number][]): boolean 
   if (riverClearance(x, z) < ZONE_RADIUS - 0.15) return false;
   for (const [px, pz] of placed) if (Math.hypot(x - px, z - pz) < ZONE_GAP) return false;
   if (onLandmark(x, z, ZONE_RADIUS * 0.5)) return false;
+  if (nearCompactLandmark(x, z, ZONE_RADIUS + 0.05)) return false;
   for (let k = 0; k < 24; k++) {
     const a = (k / 24) * Math.PI * 2;
     if (onLandmark(x + Math.cos(a) * ZONE_RADIUS, z + Math.sin(a) * ZONE_RADIUS, 0.05)) return false;

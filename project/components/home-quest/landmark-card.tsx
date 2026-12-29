@@ -40,6 +40,20 @@ export function LandmarkCard({ id, onClose }: { id: LandmarkId; onClose: () => v
         </>
       )}
 
+      {landmark.cafes?.length ? (
+        <>
+          <p className="hq-zone-label hq-landmark-label-heading">Cafés to try</p>
+          <ul className="hq-food-grid">
+            {landmark.cafes.map((cafe) => (
+              <li key={cafe.name}>
+                <span aria-hidden="true">☕</span>
+                {cafe.name}
+              </li>
+            ))}
+          </ul>
+        </>
+      ) : null}
+
       <p className="hq-zone-label hq-landmark-label-heading hq-landmark-highlights-heading">Don’t miss</p>
       <ul className="hq-landmark-highlights">
         {landmark.highlights.map((item) => (

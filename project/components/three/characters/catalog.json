@@ -1,0 +1,74 @@
+{
+  "$comment": "Character assets the 3D city can use. Files go in public/models/characters/<id>.glb (characters) and public/models/characters/clips/<pack>.glb (clip packs); run `npm run assets:characters` to validate them and rebuild manifest.json, which is the only list the browser loads from.",
+  "$requirements": [
+    "Licensed for use on a public website; semi-realistic, natural proportions; generic people only (no real players, no team, league or sponsor marks).",
+    "One shared Mixamo-compatible skeleton for every character (bone names like mixamorigHips, mixamorigRightHand), so every clip plays on every body.",
+    "Metres, Y up, facing +Z, feet at the origin, about 1.75 m tall, rest pose applied.",
+    "Clips in place (no root motion: the scene moves the character), named exactly as listed in clipPacks.",
+    "Materials named for what they are (shirt, kurta, saree, skin...): clothing materials get colour variation.",
+    "Compressed with meshopt or Draco, textures KTX2 or WebP, one texture atlas per character; budgets in tiers and clipPacks."
+  ],
+  "heightMetres": 1.75,
+  "characters": [
+    { "id": "cricket-batsman", "role": "Batter in whites and pads, helmet, bat in the right hand (bat is a separate prop)", "tier": "hero" },
+    { "id": "cricket-bowler", "role": "Bowler in whites", "tier": "hero" },
+    { "id": "cricket-keeper", "role": "Wicketkeeper in whites, gloves and pads", "tier": "hero" },
+    { "id": "cricket-fielder-a", "role": "Fielder in whites, cap", "tier": "hero" },
+    { "id": "cricket-fielder-b", "role": "Fielder in whites, sun hat", "tier": "hero" },
+    { "id": "cricket-umpire", "role": "Umpire: black trousers, white shirt, wide-brim hat", "tier": "hero" },
+    { "id": "vendor-dosa", "role": "Dosa cook: white T-shirt, maroon apron, jeans", "tier": "hero" },
+    { "id": "vendor-pav-bhaji", "role": "Pav bhaji cook: mustard long-sleeve top, white apron, jeans", "tier": "hero" },
+    { "id": "vendor-sandwich", "role": "Sandwich maker: striped shirt, green apron, jeans", "tier": "hero" },
+    { "id": "food-server", "role": "Server: red T-shirt, jeans", "tier": "hero" },
+    { "id": "customer-a", "role": "Customer: cream long-sleeve top and light trousers", "tier": "hero" },
+    { "id": "customer-b", "role": "Customer: teal T-shirt and jeans", "tier": "hero" },
+    { "id": "customer-c", "role": "Customer: orange T-shirt and jeans", "tier": "hero" },
+    { "id": "customer-d", "role": "Customer: purple blouse and dark skirt", "tier": "hero" },
+    { "id": "spectator-a", "role": "Spectator: plain blue T-shirt and jeans (no team or brand marks)", "tier": "crowd" },
+    { "id": "spectator-b", "role": "Spectator: navy shirt and jeans", "tier": "crowd" },
+    { "id": "spectator-c", "role": "Spectator: magenta top and mustard skirt", "tier": "crowd" },
+    { "id": "spectator-d", "role": "Spectator: striped shirt, jeans and hat", "tier": "crowd" },
+    { "id": "walker-a", "role": "Market visitor: blue long-sleeve top and jeans", "tier": "crowd" },
+    { "id": "walker-b", "role": "Market visitor: pink T-shirt and jeans", "tier": "crowd" },
+    { "id": "walker-c", "role": "Market visitor: green T-shirt and jeans", "tier": "crowd" },
+    { "id": "walker-d", "role": "Market visitor: yellow blouse and rust skirt", "tier": "crowd" }
+  ],
+  "tiers": {
+    "hero": { "maxTriangles": 12000, "maxBytes": 900000 },
+    "crowd": { "maxTriangles": 2000, "maxBytes": 160000 }
+  },
+  "clipPacks": [
+    {
+      "id": "cricket",
+      "maxBytes": 1200000,
+      "clips": ["bat-stance", "bat-drive", "bat-run", "bowl-runup", "bowl-delivery", "keeper-crouch", "keeper-catch", "field-ready", "field-run", "field-throw", "umpire-stand", "celebrate"]
+    },
+    {
+      "id": "crowd",
+      "maxBytes": 700000,
+      "clips": ["sit-idle", "sit-clap", "stand-cheer", "stand-wave-flag", "stand-celebrate", "stand-idle", "stand-talk", "walk"]
+    },
+    {
+      "id": "cooking",
+      "maxBytes": 1600000,
+      "clips": ["dosa-pour", "dosa-spread", "dosa-butter", "dosa-filling", "dosa-chop", "dosa-fold", "dosa-lift", "bhaji-stir", "bhaji-mash", "bhaji-butter", "pav-toast", "sandwich-butter", "sandwich-chutney", "sandwich-layer", "sandwich-cheese", "sandwich-grill", "sandwich-cut", "plate-up", "hand-over", "cook-idle"]
+    },
+    {
+      "id": "dining",
+      "maxBytes": 600000,
+      "clips": ["order", "receive-plate", "walk-carry", "sit-eat", "stand-eat"]
+    }
+  ],
+  "allowedExtensions": [
+    "KHR_mesh_quantization",
+    "EXT_meshopt_compression",
+    "KHR_draco_mesh_compression",
+    "KHR_texture_basisu",
+    "KHR_texture_transform",
+    "KHR_materials_emissive_strength",
+    "KHR_materials_specular",
+    "KHR_materials_ior",
+    "KHR_materials_sheen",
+    "EXT_texture_webp"
+  ]
+}

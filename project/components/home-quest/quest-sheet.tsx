@@ -21,7 +21,7 @@ export function QuestButton({ progress, onOpen }: { progress: QuestProgress; onO
   return (
     <button type="button" className="hq-quest-btn" onClick={onOpen} aria-label={`Today's Home Quest, ${done} of ${states.length} missions done`}>
       <Trophy aria-hidden="true" />
-      <span className="hq-quest-btn-text"><span className="hq-quest-btn-today">Today&apos;s </span>Home Quest</span>
+      <span className="hq-quest-btn-text"><span className="hq-quest-btn-today">Today&apos;s </span><span className="hq-quest-btn-home">Home </span>Quest</span>
       <span className="hq-quest-btn-count">{done}/{states.length}</span>
     </button>
   );

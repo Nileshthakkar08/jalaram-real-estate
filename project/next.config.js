@@ -35,6 +35,22 @@ const nextConfig = {
           { key: 'Permissions-Policy', value: 'camera=(), microphone=(self), geolocation=(self)' },
         ],
       },
+      // 3D city characters: the page always asks for them with ?v=<content hash> (from
+      // manifest.json), so a changed file gets a new URL and the old one can be cached for a year.
+      // manifest.json itself is not matched and is revalidated on every visit.
+      {
+        source: '/models/characters/:file([a-z0-9-]+\\.glb)',
+        headers: [{ key: 'Cache-Control', value: 'public, max-age=31536000, immutable' }],
+      },
+      {
+        source: '/models/characters/clips/:file([a-z0-9-]+\\.glb)',
+        headers: [{ key: 'Cache-Control', value: 'public, max-age=31536000, immutable' }],
+      },
+      // Decoders copied from the installed three package (Draco geometry, KTX2 textures).
+      {
+        source: '/vendor/:dir(draco|basis)/:file*',
+        headers: [{ key: 'Cache-Control', value: 'public, max-age=604800' }],
+      },
     ];
   },
 };

@@ -99,9 +99,30 @@ export function inOldCity(x: number, z: number, margin = 0): boolean {
   return z > OLD_CITY.zMin - margin && z < OLD_CITY.zMax + margin && x > riverX(z) + OLD_CITY.bank - margin && x < OLD_CITY.xMax + margin;
 }
 
+/** Motera stadium: an oval bowl (half-axes rx east–west, rz north–south). */
+export const STADIUM = { x: 3.7, z: -8.7, rx: 0.5, rz: 0.4 } as const;
+/** Sindhu Bhavan Road: a short lit boulevard running east–west, with café fronts on both sides. */
+export const SINDHU = { x: -6.2, z: -1.4, len: 0.62, r: 0.35 } as const;
+/** Tower clusters, labelled by area. Spots chosen where zones rarely need the ground. */
+export const SKYLINES = [
+  { id: 'towers-prahlad-nagar', x: -3.5, z: 5.2, r: 0.25 },
+  { id: 'towers-science-city-road', x: -7.2, z: -5.5, r: 0.25 },
+  { id: 'towers-vaishnodevi-circle', x: -3.3, z: -8.9, r: 0.25 },
+] as const;
+
+/** True if a point is within `margin` of the small landmarks (stadium, Sindhu Bhavan Road, skylines).
+ *  Zones use it with their radius: these are small enough to slip between a zone's edge samples. */
+export function nearCompactLandmark(x: number, z: number, margin: number): boolean {
+  if (Math.hypot((x - STADIUM.x) / (STADIUM.rx + margin), (z - STADIUM.z) / (STADIUM.rz + margin)) < 1) return true;
+  if (Math.hypot(x - SINDHU.x, z - SINDHU.z) < SINDHU.r + margin) return true;
+  for (const s of SKYLINES) if (Math.hypot(x - s.x, z - s.z) < s.r + margin) return true;
+  return false;
+}
+
 /** True if a point (with `margin` of room) falls on a landmark's ground. */
 export function onLandmark(x: number, z: number, margin = 0): boolean {
   if (inOldCity(x, z, margin)) return true;
+  if (nearCompactLandmark(x, z, margin)) return true;
   if (Math.hypot(x - KANKARIA.x, z - KANKARIA.z) < KANKARIA.park + margin) return true;
   if (Math.hypot(x - PATANG.x, z - PATANG.z) < PATANG.r + margin) return true;
   // Atal Bridge spans the river and both promenades.

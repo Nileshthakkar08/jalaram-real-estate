@@ -1,0 +1,244 @@
+{
+  "version": 1,
+  "characters": {
+    "cricket-batsman": {
+      "file": "cricket-batsman.glb",
+      "hash": "0ee7fbe614",
+      "bytes": 416952,
+      "triangles": 11310,
+      "tier": "hero",
+      "ktx2": false
+    },
+    "cricket-keeper": {
+      "file": "cricket-keeper.glb",
+      "hash": "01018dcd46",
+      "bytes": 403036,
+      "triangles": 10950,
+      "tier": "hero",
+      "ktx2": false
+    },
+    "cricket-fielder-a": {
+      "file": "cricket-fielder-a.glb",
+      "hash": "7ac56b8860",
+      "bytes": 259212,
+      "triangles": 7950,
+      "tier": "hero",
+      "ktx2": false
+    },
+    "cricket-umpire": {
+      "file": "cricket-umpire.glb",
+      "hash": "a7b9145fda",
+      "bytes": 251100,
+      "triangles": 7950,
+      "tier": "hero",
+      "ktx2": false
+    },
+    "vendor-dosa": {
+      "file": "vendor-dosa.glb",
+      "hash": "4c28f53398",
+      "bytes": 227396,
+      "triangles": 7999,
+      "tier": "hero",
+      "ktx2": false
+    },
+    "vendor-pav-bhaji": {
+      "file": "vendor-pav-bhaji.glb",
+      "hash": "c605425838",
+      "bytes": 232292,
+      "triangles": 7999,
+      "tier": "hero",
+      "ktx2": false
+    },
+    "vendor-sandwich": {
+      "file": "vendor-sandwich.glb",
+      "hash": "71a6778deb",
+      "bytes": 267144,
+      "triangles": 8000,
+      "tier": "hero",
+      "ktx2": false
+    },
+    "food-server": {
+      "file": "food-server.glb",
+      "hash": "b91a9df00c",
+      "bytes": 211872,
+      "triangles": 7998,
+      "tier": "hero",
+      "ktx2": false
+    },
+    "customer-a": {
+      "file": "customer-a.glb",
+      "hash": "9d4e3acd85",
+      "bytes": 216852,
+      "triangles": 8000,
+      "tier": "hero",
+      "ktx2": false
+    },
+    "customer-b": {
+      "file": "customer-b.glb",
+      "hash": "2e10bdd2e7",
+      "bytes": 246788,
+      "triangles": 7999,
+      "tier": "hero",
+      "ktx2": false
+    },
+    "customer-c": {
+      "file": "customer-c.glb",
+      "hash": "f28f199ed3",
+      "bytes": 234356,
+      "triangles": 8000,
+      "tier": "hero",
+      "ktx2": false
+    },
+    "customer-d": {
+      "file": "customer-d.glb",
+      "hash": "f818cab08d",
+      "bytes": 220836,
+      "triangles": 7999,
+      "tier": "hero",
+      "ktx2": false
+    },
+    "spectator-a": {
+      "file": "spectator-a.glb",
+      "hash": "5a64c224c8",
+      "bytes": 93132,
+      "triangles": 1900,
+      "tier": "crowd",
+      "ktx2": false
+    },
+    "spectator-b": {
+      "file": "spectator-b.glb",
+      "hash": "ba56870996",
+      "bytes": 103760,
+      "triangles": 1899,
+      "tier": "crowd",
+      "ktx2": false
+    },
+    "spectator-c": {
+      "file": "spectator-c.glb",
+      "hash": "c3d04e8e25",
+      "bytes": 92180,
+      "triangles": 1899,
+      "tier": "crowd",
+      "ktx2": false
+    },
+    "spectator-d": {
+      "file": "spectator-d.glb",
+      "hash": "ee6ae8ecf5",
+      "bytes": 107948,
+      "triangles": 1899,
+      "tier": "crowd",
+      "ktx2": false
+    },
+    "walker-a": {
+      "file": "walker-a.glb",
+      "hash": "535b0b795a",
+      "bytes": 89756,
+      "triangles": 1900,
+      "tier": "crowd",
+      "ktx2": false
+    },
+    "walker-b": {
+      "file": "walker-b.glb",
+      "hash": "fea0956b87",
+      "bytes": 98804,
+      "triangles": 1898,
+      "tier": "crowd",
+      "ktx2": false
+    },
+    "walker-c": {
+      "file": "walker-c.glb",
+      "hash": "d847ee798a",
+      "bytes": 88244,
+      "triangles": 1900,
+      "tier": "crowd",
+      "ktx2": false
+    },
+    "walker-d": {
+      "file": "walker-d.glb",
+      "hash": "fa843d60cf",
+      "bytes": 103064,
+      "triangles": 1900,
+      "tier": "crowd",
+      "ktx2": false
+    }
+  },
+  "clipPacks": {
+    "cricket": {
+      "file": "clips/cricket.glb",
+      "hash": "5c53ed82aa",
+      "bytes": 674192,
+      "clips": [
+        "bat-drive",
+        "bat-run",
+        "bat-stance",
+        "bowl-delivery",
+        "bowl-runup",
+        "celebrate",
+        "field-ready",
+        "field-run",
+        "field-throw",
+        "keeper-catch",
+        "keeper-crouch",
+        "umpire-stand"
+      ],
+      "ktx2": false
+    },
+    "crowd": {
+      "file": "clips/crowd.glb",
+      "hash": "d8940ccf44",
+      "bytes": 459008,
+      "clips": [
+        "sit-clap",
+        "sit-idle",
+        "stand-celebrate",
+        "stand-cheer",
+        "stand-idle",
+        "stand-talk",
+        "stand-wave-flag",
+        "walk"
+      ],
+      "ktx2": false
+    },
+    "cooking": {
+      "file": "clips/cooking.glb",
+      "hash": "474e382fa0",
+      "bytes": 1162348,
+      "clips": [
+        "bhaji-butter",
+        "bhaji-mash",
+        "bhaji-stir",
+        "cook-idle",
+        "dosa-butter",
+        "dosa-chop",
+        "dosa-filling",
+        "dosa-fold",
+        "dosa-lift",
+        "dosa-pour",
+        "dosa-spread",
+        "hand-over",
+        "pav-toast",
+        "plate-up",
+        "sandwich-butter",
+        "sandwich-cheese",
+        "sandwich-chutney",
+        "sandwich-cut",
+        "sandwich-grill",
+        "sandwich-layer"
+      ],
+      "ktx2": false
+    },
+    "dining": {
+      "file": "clips/dining.glb",
+      "hash": "2c994fb4be",
+      "bytes": 314088,
+      "clips": [
+        "order",
+        "receive-plate",
+        "sit-eat",
+        "stand-eat",
+        "walk-carry"
+      ],
+      "ktx2": false
+    }
+  }
+}

@@ -860,6 +860,26 @@ body:has(.tw-section[data-phase='entering'], .tw-section[data-phase='inside'], .
 .hq-discover-result button { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; color: var(--hq-muted); }
 .hq-discover-result button:hover { background: var(--hq-ivory); }
 .hq-discover-result svg { width: 14px; height: 14px; }
+/* The result line opens the list of matches (replaces the separate Matches button). */
+.hq-discover-result .hq-discover-result-open {
+  flex: 1;
+  min-width: 0;
+  width: auto;
+  height: auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin: -0.2rem 0;
+  padding: 0.2rem 0.35rem 0.2rem 0;
+  border-radius: 8px;
+  text-align: left;
+  color: inherit;
+}
+.hq-discover-result .hq-discover-result-open:hover { background: transparent; }
+.hq-discover-result-open > span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hq-discover-result-view { flex: none; display: inline-flex; align-items: center; gap: 0.2rem; font-weight: 700; color: var(--hq-green); }
+.hq-discover-result-open:hover .hq-discover-result-view { text-decoration: underline; }
 .hq-discover-panel {
   display: grid;
   gap: 0.85rem;
@@ -976,7 +996,6 @@ body:has(.tw-section[data-phase='entering'], .tw-section[data-phase='inside'], .
 }
 .hq-quest-btn svg { width: 15px; height: 15px; color: var(--hq-gold); }
 .hq-quest-btn-count { padding: 0.12rem 0.45rem; border-radius: 999px; background: rgba(255, 255, 255, 0.16); font-variant-numeric: tabular-nums; }
-.hq-matches-btn { background: #16a34a; }
 
 /* Small dismissible hint */
 .hq-hint-pill { display: inline-flex; align-items: center; gap: 0.4rem; pointer-events: auto; padding: 0.3rem 0.35rem 0.3rem 0.85rem; font-size: 0.74rem; }
@@ -1204,6 +1223,7 @@ body:has(.tw-section[data-phase='entering'], .tw-section[data-phase='inside'], .
 /* ───────── Homes near me / welcome card ───────── */
 .hq-locate-btn { background: #fff; color: var(--hq-forest); box-shadow: 0 0 0 1px var(--hq-line), 0 8px 20px -12px rgba(6, 61, 44, 0.6); padding-right: 0.8rem; }
 .hq-locate-btn svg { color: #16a34a; }
+.hq-locate-btn-near { display: none; }
 .hq-locate-btn[aria-pressed='true'] { background: var(--hq-forest); color: #fff; }
 .hq-locate-card .hq-eyebrow { display: inline-flex; align-items: center; gap: 0.3rem; }
 .hq-locate-card .hq-eyebrow svg { width: 14px; height: 14px; color: #16a34a; }
@@ -1360,9 +1380,17 @@ body:has(.tw-section[data-phase='entering'], .tw-section[data-phase='inside'], .
      inside it, and the ::after spacer keeps room after the last one (iOS ignores end padding here). */
   .hq-stage-discover-side { right: 3.6rem; flex-wrap: nowrap; gap: 0.5rem; padding: 3px 2px; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
   .hq-stage-discover-side::after { content: ''; flex: none; width: 2px; }
-  /* The row stops short of the floating call button; under ~420px both buttons only fit if the
+  /* The row stops short of the floating call button; under 480px both buttons only fit if the
      quest label drops "Today's" (its aria-label keeps the full name). */
-  @media (max-width: 419px) { .hq-quest-btn-today { display: none; } }
+  @media (max-width: 479px) { .hq-quest-btn-today { display: none; } }
+  /* Phones up to 429px wide: short labels so both buttons fit beside the call button.
+     The buttons' aria-labels keep the full names. */
+  @media (max-width: 429px) {
+    .hq-locate-btn-homes { display: none; }
+    .hq-locate-btn-near { display: inline; }
+    .hq-stage-discover-side .hq-quest-btn { gap: 0.3rem; padding-left: 0.6rem; }
+  }
+  @media (max-width: 349px) { .hq-quest-btn-home { display: none; } }
   .hq-stage-discover-side::-webkit-scrollbar { display: none; }
   .hq-stage-discover-side > * { flex: none; }
 

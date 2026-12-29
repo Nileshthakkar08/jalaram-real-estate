@@ -10,9 +10,9 @@
  * Loaded with next/dynamic({ ssr:false }); never part of the server bundle.
  */
 
-import { useEffect, useMemo, useRef } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
-import { Environment, Lightformer, OrbitControls, Sky } from '@react-three/drei';
+import { Environment, Lightformer, OrbitControls, PerformanceMonitor, Sky } from '@react-three/drei';
 import * as THREE from 'three';
 import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib';
 import { zoneById, type QuestZone, type ZoneId } from '@/lib/home-quest/zones';
@@ -25,6 +25,10 @@ import { CityLandmarks } from './landmarks';
 import { LANDMARKS, type LandmarkId } from '@/lib/home-quest/landmarks';
 import { LabelDeclutter } from './label-declutter';
 import { CityZone, createZoneAssets, disposeZoneAssets } from './zone';
+import { PlaceLife, useCharacterManifest } from './places/place-life';
+import { isLifePlace, placeCast, type CastShown } from './places/cast';
+import { qualityFor } from '@/components/three/characters/lod';
+import { PerfOverlay } from '@/components/three/characters/perf-overlay';
 
 export type CityCommand = { id: number; type: 'zoom-in' | 'zoom-out' | 'reset' };
 
@@ -93,8 +97,14 @@ function ScrollFriendlyControls() {
   return null;
 }
 
-/** A point the camera comes in close to: a listed property or a landmark. */
-type Focus = { x: number; z: number; distance: number };
+/**
+ * A point the camera comes in close to: a listed property or a landmark. `height` is the target's
+ * height and `tilt` the horizontal share of the view direction (0.55: looking steeply down).
+ */
+type Focus = { x: number; z: number; distance: number; height: number; tilt: number };
+
+/** Closest zoom anywhere except a place with characters, which sets its own. */
+const MIN_DISTANCE = 1.6;
 
 const OVERVIEW = { position: new THREE.Vector3(11, 12.5, 14), target: new THREE.Vector3(-0.4, 0, 0) };
 const INTRO_FROM = new THREE.Vector3(20, 24, 26);
@@ -112,7 +122,7 @@ function framed(subject: THREE.Vector3, offset: THREE.Vector3, aspect: number) {
   return { position: target.clone().add(offset), target };
 }
 
-function CameraRig({ zones, selected, focus, command, reducedMotion }: Pick<CitySceneProps, 'zones' | 'selected' | 'command' | 'reducedMotion'> & { focus: Focus | null }) {
+function CameraRig({ zones, selected, focus, command, reducedMotion, minDistance }: Pick<CitySceneProps, 'zones' | 'selected' | 'command' | 'reducedMotion'> & { focus: Focus | null; minDistance: number }) {
   const controls = useThree((state) => state.controls) as OrbitControlsImpl | null;
   const camera = useThree((state) => state.camera);
   const invalidate = useThree((state) => state.invalidate);
@@ -146,11 +156,12 @@ function CameraRig({ zones, selected, focus, command, reducedMotion }: Pick<City
     const zone = zoneById(zones, selected);
     if (focus) {
       // A listing: come in close enough to see the building and its neighbours.
-      const target = new THREE.Vector3(focus.x, 0.35, focus.z);
+      const target = new THREE.Vector3(focus.x, focus.height, focus.z);
       const dir = camera.position.clone().sub(controls.target).normalize();
-      // Look down steeply, so a low house or an open plot is not hidden behind taller neighbours.
+      // Look down steeply, so a low house or an open plot is not hidden behind taller neighbours
+      // (places with characters ask for a lower, more side-on view).
       const flat = Math.hypot(dir.x, dir.z) || 1;
-      dir.set((dir.x / flat) * 0.55, 1, (dir.z / flat) * 0.55).normalize();
+      dir.set((dir.x / flat) * focus.tilt, 1, (dir.z / flat) * focus.tilt).normalize();
       goal.current = framed(target, dir.multiplyScalar(focus.distance * fit), aspect);
     } else if (!zone) {
       goal.current = { position: overview.position.clone(), target: overview.target.clone() };
@@ -187,6 +198,12 @@ function CameraRig({ zones, selected, focus, command, reducedMotion }: Pick<City
   }, [controls]);
 
   useFrame((_, delta) => {
+    if (controls && controls.minDistance !== minDistance) {
+      // Allow a closer zoom at once; tighten it again only as the camera moves back out, so
+      // leaving a close-up never makes the view jump.
+      const current = camera.position.distanceTo(controls.target);
+      controls.minDistance = minDistance < controls.minDistance ? minDistance : Math.min(minDistance, Math.max(controls.minDistance, current));
+    }
     const g = goal.current;
     if (!g || !controls) return;
     const k = reducedMotion ? 1 : 1 - Math.exp(-delta * 3.2);
@@ -214,7 +231,7 @@ function ReadySignal({ onReady }: { onReady: () => void }) {
 const SUN_DIRECTION = new THREE.Vector3(-0.66, 0.6, 0.32).normalize();
 
 /** Sun that follows the camera target, so shadows stay crisp at every zoom level. */
-function Sun({ castShadow }: { castShadow: boolean }) {
+function Sun({ castShadow, minExtent = 3 }: { castShadow: boolean; minExtent?: number }) {
   const light = useRef<THREE.DirectionalLight>(null);
   const controls = useThree((state) => state.controls) as OrbitControlsImpl | null;
   const camera = useThree((state) => state.camera);
@@ -223,7 +240,7 @@ function Sun({ castShadow }: { castShadow: boolean }) {
     if (!sun || !controls) return;
     const target = controls.target;
     const distance = camera.position.distanceTo(target);
-    const extent = THREE.MathUtils.clamp(distance * 0.75, 3, 16);
+    const extent = THREE.MathUtils.clamp(distance * 0.75, minExtent, 16);
     sun.position.copy(target).addScaledVector(SUN_DIRECTION, 30);
     sun.target.position.copy(target);
     sun.target.updateMatrixWorld();
@@ -254,13 +271,27 @@ function Sun({ castShadow }: { castShadow: boolean }) {
 function Stage(props: CitySceneProps) {
   const { selected, hovered, visited, reducedMotion, lowPower, onSelect, onHover, onReady, listings, hiddenSlots, selectedListing, onSelectListing } = props;
   const { selectedLandmark, onSelectLandmark } = props;
+  // Characters for the stadium and Manek Chowk: only once one of them is opened, and only when
+  // the server has their files.
+  const lifePlace = isLifePlace(selectedLandmark) ? selectedLandmark : null;
+  const manifest = useCharacterManifest(lifePlace !== null);
+  const lifeOn = Boolean(lifePlace && manifest && placeCast(manifest, lifePlace).any);
+  const [castShown, setCastShown] = useState<CastShown | null>(null);
+  const onCastShown = useCallback((shown: CastShown | null) => setCastShown(shown), []);
+  const [degraded, setDegraded] = useState(false);
+  const quality = qualityFor({ lowPower, degraded });
+  const showPerf = useMemo(() => typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('perf') === '1', []);
   const focus = useMemo<Focus | null>(() => {
     const listing = listings.find((l) => l.property.id === selectedListing);
-    if (listing) return { x: listing.x, z: listing.z, distance: 5 };
+    if (listing) return { x: listing.x, z: listing.z, distance: 5, height: 0.35, tilt: 0.55 };
     const landmark = LANDMARKS.find((l) => l.id === selectedLandmark);
-    if (landmark) return { x: landmark.position[0], z: landmark.position[1], distance: landmark.id === 'manek-chowk' ? 2.6 : 4.2 };
-    return null;
-  }, [listings, selectedListing, selectedLandmark]);
+    if (!landmark) return null;
+    const close = lifeOn ? landmark.vantage : undefined;
+    if (close) return { x: landmark.position[0], z: landmark.position[1], distance: close.distance, height: close.height, tilt: close.tilt };
+    return { x: landmark.position[0], z: landmark.position[1], distance: landmark.id === 'manek-chowk' ? 2.6 : 4.2, height: 0.35, tilt: 0.55 };
+  }, [listings, selectedListing, selectedLandmark, lifeOn]);
+  const vantage = lifeOn && !selectedListing ? LANDMARKS.find((l) => l.id === selectedLandmark)?.vantage : undefined;
+  const minDistance = vantage?.minDistance ?? MIN_DISTANCE;
   const listingCounts = props.listingTotals;
   const animate = !reducedMotion;
   const zoneAssets = useMemo(() => createZoneAssets(), []);
@@ -279,13 +310,13 @@ function Stage(props: CitySceneProps) {
         <Lightformer form="rect" intensity={0.5} color="#9FAE84" position={[0, -4, 0]} rotation-x={-Math.PI / 2} scale={[30, 30, 1]} />
       </Environment>
       <hemisphereLight args={['#CFE3F6', '#7A7458', 0.3]} />
-      <Sun castShadow={!lowPower} />
+      <Sun castShadow={!lowPower} minExtent={vantage ? 0.8 : 3} />
       <fog attach="fog" args={['#D7E1E8', 22, 62]} />
 
       {/* Clicking empty ground clears the selection. */}
       <group onPointerMissed={() => onSelect(null)}>
         <CityBoard animate={animate} lowPower={lowPower} onSelect={onSelect} onHover={onHover} hiddenSlots={hiddenSlots} />
-        <CityLandmarks selected={selectedLandmark} animate={animate} lowPower={lowPower} onSelect={onSelectLandmark} />
+        <CityLandmarks selected={selectedLandmark} animate={animate} lowPower={lowPower} onSelect={onSelectLandmark} castShown={castShown} />
         <CityListings listings={listings} selectedZone={selected} selectedListing={selectedListing} animate={animate} onSelect={onSelectListing} filtering={props.filtering} />
         {props.zones.map((zone) => (
           <CityZone
@@ -303,11 +334,15 @@ function Stage(props: CitySceneProps) {
         ))}
       </group>
 
+      {lifeOn && lifePlace && manifest && <PlaceLife place={lifePlace} manifest={manifest} running={animate} quality={quality} onShown={onCastShown} />}
+      {lifeOn && <PerformanceMonitor onDecline={() => setDegraded(true)} />}
+      {showPerf && <PerfOverlay />}
+
       <OrbitControls
         makeDefault
         enableDamping
         dampingFactor={0.08}
-        minDistance={1.6}
+        minDistance={MIN_DISTANCE}
         maxDistance={34}
         minPolarAngle={0.25}
         maxPolarAngle={1.25}
@@ -315,7 +350,7 @@ function Stage(props: CitySceneProps) {
         screenSpacePanning={false}
         zoomSpeed={0.8}
       />
-      <CameraRig zones={props.zones} selected={selected} focus={focus} command={props.command} reducedMotion={reducedMotion} />
+      <CameraRig zones={props.zones} selected={selected} focus={focus} command={props.command} reducedMotion={reducedMotion} minDistance={minDistance} />
       {props.scrollFriendly && <ScrollFriendlyControls />}
       <LabelDeclutter />
       <ReadySignal onReady={onReady} />
@@ -335,6 +370,9 @@ export default function AhmedabadCityScene(props: CitySceneProps) {
       dpr={lowPower ? [1, 1.25] : [1, 1.75]}
       camera={{ fov: 32, near: 0.05, far: 500, position: INTRO_FROM.toArray() }}
       gl={{ antialias: !lowPower, powerPreference: lowPower ? 'low-power' : 'high-performance', toneMappingExposure: 0.8 }}
+      // Reading shader logs after every compile makes the browser wait for each one (seconds on
+      // slow GPUs when new materials appear); keep the check for development only.
+      onCreated={({ gl }) => void (gl.debug.checkShaderErrors = process.env.NODE_ENV !== 'production')}
     >
       <Stage {...props} />
     </Canvas>

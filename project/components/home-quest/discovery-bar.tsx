@@ -29,6 +29,8 @@ type Props = {
   /** Matching homes among those drawn in the city, and how many are drawn. */
   matchCount: number;
   ready: boolean;
+  /** Opens the list of matching homes; the result line becomes its button. */
+  onShowMatches?: () => void;
 };
 
 /** The site's search page for the same filters, so "see all" shows every match, not only those in the city. */
@@ -45,7 +47,7 @@ export function searchHref(f: DiscoveryFilters): string {
  * chips and a filter panel with a budget slider. Filtering only changes which listings are
  * highlighted; the city itself is never rebuilt.
  */
-export function DiscoveryBar({ filters, onChange, areas, matchCount, ready }: Props) {
+export function DiscoveryBar({ filters, onChange, areas, matchCount, ready, onShowMatches }: Props) {
   const uid = useId();
   const [text, setText] = useState('');
   const [open, setOpen] = useState(false);
@@ -118,10 +120,20 @@ export function DiscoveryBar({ filters, onChange, areas, matchCount, ready }: Pr
 
       {active && !open && (
         <div className="hq-discover-result" role="status">
-          <span>
-            <strong>{ready ? `${matchCount} ${matchCount === 1 ? 'home' : 'homes'}` : 'Looking…'}</strong>
-            {summary && <> · {summary}</>}
-          </span>
+          {onShowMatches ? (
+            <button type="button" className="hq-discover-result-open" onClick={onShowMatches}>
+              <span>
+                <strong>{ready ? `${matchCount} ${matchCount === 1 ? 'home' : 'homes'}` : 'Looking…'}</strong>
+                {summary && <> · {summary}</>}
+              </span>
+              <span className="hq-discover-result-view">View <ArrowRight aria-hidden="true" /></span>
+            </button>
+          ) : (
+            <span>
+              <strong>{ready ? `${matchCount} ${matchCount === 1 ? 'home' : 'homes'}` : 'Looking…'}</strong>
+              {summary && <> · {summary}</>}
+            </span>
+          )}
           <button type="button" onClick={reset} aria-label="Clear filters"><X aria-hidden="true" /></button>
         </div>
       )}
