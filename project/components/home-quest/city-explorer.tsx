@@ -4,7 +4,6 @@ import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { LAUNCH_SHOWCASE_EVENT, ShowcaseCallout, pickShowcase, reelPlaying, type LaunchShowcaseDetail } from '@/components/site/launch-showcase';
 import { ArrowRight, BedDouble, Box, Building2, ChevronRight, ChevronsDown, Compass, Map as MapIcon, Maximize2, MapPin, Minimize2, Minus, Plus, RotateCcw } from 'lucide-react';
 import { WebGLBoundary } from '@/components/three/webgl-boundary';
 import { canLoad3D, useInViewOnce, usePrefersReducedMotion } from '@/lib/three/capability';
@@ -188,8 +187,6 @@ export function CityExplorer({ variant = 'card', onMinimize, localities }: Explo
   const checklistDone = useCallback((id: number) => update((current) => withChecklistDone(current, id)), [update]);
 
   useEffect(() => {
-    // TEMPORARY (launch reel): the reel ends on a listing card instead of the first-visit card.
-    if (reelPlaying()) return;
     if (!shouldWelcome()) return;
     // Wait for the 3D city (or the 2D map when 3D is not available) before greeting.
     if (sceneState === 'ready' || sceneState === 'failed') {
@@ -278,34 +275,6 @@ export function CityExplorer({ variant = 'card', onMinimize, localities }: Explo
     [dismissWelcome]
   );
 
-  // TEMPORARY (launch reel): when the launch reel ends, fly to one real listing and open its card,
-  // with a callout on "Book site visit". Remove with components/site/launch-showcase.tsx.
-  const [showcase, setShowcase] = useState<{ at: number; pick: string | null } | null>(null);
-  const [showcaseHint, setShowcaseHint] = useState(false);
-  useEffect(() => {
-    const onShowcase = (event: Event) => {
-      const detail = (event as CustomEvent<LaunchShowcaseDetail>).detail;
-      setShowcase({ at: Date.now() + (detail?.delay ?? 0), pick: detail?.pick ?? null });
-    };
-    window.addEventListener(LAUNCH_SHOWCASE_EVENT, onShowcase);
-    return () => window.removeEventListener(LAUNCH_SHOWCASE_EVENT, onShowcase);
-  }, []);
-  useEffect(() => {
-    if (!showcase || !listingsReady || sceneState === 'idle' || sceneState === 'loading') return;
-    const listing = pickShowcase(placed, showcase.pick);
-    if (!listing) {
-      setShowcase(null);
-      return;
-    }
-    const timer = window.setTimeout(() => {
-      setShowcase(null);
-      selectListing(listing);
-      setShowcaseHint(true);
-    }, Math.max(0, showcase.at - Date.now()));
-    return () => window.clearTimeout(timer);
-  }, [showcase, listingsReady, sceneState, placed, selectListing]);
-  const endShowcaseHint = useCallback(() => setShowcaseHint(false), []);
-
   const send = (type: CityCommand['type']) => {
     commandId.current += 1;
     setCommand({ id: commandId.current, type });
@@ -335,7 +304,7 @@ export function CityExplorer({ variant = 'card', onMinimize, localities }: Explo
 
   return (
     <div className="hq-explorer">
-      <div ref={stageRef} className={full ? 'hq-stage hq-stage-full' : 'hq-stage'} data-view={view} data-scene={sceneState} data-panel={Boolean(selectedLandmark || activeListing || welcomeOpen || locateOpen || questOpen || (matchesOpen && filtering) || zone)} data-showcase={showcaseHint && activeListing ? '1' : undefined}>
+      <div ref={stageRef} className={full ? 'hq-stage hq-stage-full' : 'hq-stage'} data-view={view} data-scene={sceneState} data-panel={Boolean(selectedLandmark || activeListing || welcomeOpen || locateOpen || questOpen || (matchesOpen && filtering) || zone)}>
         <div className="hq-stage-map" aria-hidden={show3D && sceneState === 'ready'}>
           <CityMap2D zones={zones} selected={selected} visited={progress.zonesVisited} onSelect={select} listings={listingTotals} landmark={selectedLandmark} onSelectLandmark={selectLandmark} />
         </div>
@@ -534,8 +503,6 @@ export function CityExplorer({ variant = 'card', onMinimize, localities }: Explo
         {celebrate.length > 0 && (
           <BadgeToast badges={celebrate} onDone={endCelebrate} onOpen={() => { setCelebrate([]); setQuestOpen(true); setSelectedListing(null); }} />
         )}
-        {/* TEMPORARY (launch reel) */}
-        {showcaseHint && activeListing && <ShowcaseCallout stage={stageRef.current} onDone={endShowcaseHint} />}
         {media && <MediaViewer media={media} onClose={closeMedia} />}
 
         <p className="hq-stage-caption">

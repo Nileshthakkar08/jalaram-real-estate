@@ -10,7 +10,6 @@ import { HomeSearchSection } from '@/components/site/home-search-section';
 import { MobileHomeExplore } from '@/components/site/mobile-home-explore';
 import { ScrollReveal } from '@/components/site/scroll-reveal';
 import { HomeCityHero } from '@/components/home-quest/home-city-hero';
-import { LaunchReel } from '@/components/site/launch-reel';
 import { TowerExperience } from '@/components/home-tower/tower-experience';
 import { findRoomPhotos } from '@/components/home-tower/room-photos.server';
 import { listingApiQuery } from '@/lib/listing-query';
@@ -153,9 +152,6 @@ export default async function HomePage() {
 
       {/* Phones and tablets have their own h1 in the listings feed. */}
       <h1 className="sr-only desktop-home-heading">{BUSINESS.name}: explore Ahmedabad in 3D and find the right property, area by area</h1>
-
-      {/* TEMPORARY launch reel for the launch video: remove this line and components/site/launch-reel.* after recording. */}
-      <LaunchReel />
 
       {/* Opening screen on every device: the full 3D city, which the visitor can minimize. */}
       <HomeCityHero localities={cityLocalities} />
