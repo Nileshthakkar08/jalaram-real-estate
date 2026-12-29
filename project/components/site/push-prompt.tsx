@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { reelPlaying } from './launch-showcase';
 import { Bell, CheckCircle2, Loader2, PlusSquare, Share, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { enablePush, getPushPublicKey, pushSupported, refreshPushSubscription } from '@/lib/push';
@@ -64,7 +65,8 @@ export function PushPrompt() {
 
     let cancelled = false;
     const timer = window.setTimeout(async () => {
-      if (cancelled || !(await getPushPublicKey())) return;
+      // TEMPORARY (launch reel): not over the reel's showcase; remove with components/site/launch-showcase.tsx.
+      if (cancelled || reelPlaying() || !(await getPushPublicKey())) return;
       setView(canPushHere ? 'ask' : 'ios-install');
     }, SHOW_AFTER_MS);
     return () => {

@@ -4,7 +4,7 @@ import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { LAUNCH_SHOWCASE_EVENT, ShowcaseCallout, pickShowcase, type LaunchShowcaseDetail } from '@/components/site/launch-showcase';
+import { LAUNCH_SHOWCASE_EVENT, ShowcaseCallout, pickShowcase, reelPlaying, type LaunchShowcaseDetail } from '@/components/site/launch-showcase';
 import { ArrowRight, BedDouble, Box, Building2, ChevronRight, ChevronsDown, Compass, Map as MapIcon, Maximize2, MapPin, Minimize2, Minus, Plus, RotateCcw } from 'lucide-react';
 import { WebGLBoundary } from '@/components/three/webgl-boundary';
 import { canLoad3D, useInViewOnce, usePrefersReducedMotion } from '@/lib/three/capability';
@@ -188,6 +188,8 @@ export function CityExplorer({ variant = 'card', onMinimize, localities }: Explo
   const checklistDone = useCallback((id: number) => update((current) => withChecklistDone(current, id)), [update]);
 
   useEffect(() => {
+    // TEMPORARY (launch reel): the reel ends on a listing card instead of the first-visit card.
+    if (reelPlaying()) return;
     if (!shouldWelcome()) return;
     // Wait for the 3D city (or the 2D map when 3D is not available) before greeting.
     if (sceneState === 'ready' || sceneState === 'failed') {

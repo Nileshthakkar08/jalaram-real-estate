@@ -14,7 +14,7 @@
  */
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { requestShowcase } from './launch-showcase';
+import { markReelPlaying, requestShowcase } from './launch-showcase';
 import './launch-reel.css';
 
 const LINE_1 = 'Are you ready to explore homes';
@@ -33,7 +33,8 @@ function seeded(seed: number) {
 }
 
 export function LaunchReel() {
-  const [phase, setPhase] = useState<Phase>('done');
+  // Starts on the typing screen, so the overlay is in the server HTML and the page never flashes first.
+  const [phase, setPhase] = useState<Phase>('type');
   const [typed, setTyped] = useState(0);
   const [count, setCount] = useState(5);
   const [total, setTotal] = useState(5);
@@ -54,7 +55,11 @@ export function LaunchReel() {
 
   const play = useCallback(() => {
     const params = new URLSearchParams(window.location.search);
-    if (params.get('launch') === '0') return;
+    if (params.get('launch') === '0') {
+      setPhase('done');
+      return;
+    }
+    markReelPlaying();
     const n = Math.min(60, Math.max(1, Number(params.get('count')) || 5));
     clear();
     setTotal(n);

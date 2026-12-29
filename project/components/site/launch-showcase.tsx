@@ -11,6 +11,14 @@ import { useEffect, useRef, useState } from 'react';
 import type { PlacedListing } from '@/lib/home-quest/listings';
 
 export const LAUNCH_SHOWCASE_EVENT = 'aapnu:launch-showcase';
+
+/** Set while this page view has the launch reel, so the city's first-visit card stays away. */
+export function markReelPlaying() {
+  document.documentElement.dataset.launchReel = '1';
+}
+export function reelPlaying() {
+  return typeof document !== 'undefined' && document.documentElement.dataset.launchReel === '1';
+}
 export type LaunchShowcaseDetail = { delay: number; pick: string | null };
 
 /** Asks the city to show a listing after `delay` ms. `?showcase=<id or slug>` picks one. */
